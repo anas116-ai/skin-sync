@@ -1311,13 +1311,129 @@ function StyleSection({
   );
 }
 
+// ── Builds a self-contained printable HTML string ────────────────────────────
+function buildReportHTML(
+  result: SkinAnalysisResult,
+  photoBase64: string,
+  colorSeason: ReturnType<typeof getColorSeason>
+): string {
+  const styles = result.styleRecommendations;
+  const allStyles = [
+    ...(styles.hairstyles ?? []),
+    ...(styles.beardStyles ?? []),
+    ...(styles.makeupTips ?? []),
+    ...(styles.lipstickShades ?? []),
+    ...(styles.eyebrowTips ?? []),
+    ...(styles.skincareTips ?? []),
+  ];
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Skin Sync — Color Report</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Georgia',serif;background:#fdf8f3;color:#1a0f0a;width:900px;margin:0 auto;padding:48px 36px}
+  .header{display:flex;align-items:center;gap:16px;margin-bottom:36px;padding-bottom:24px;border-bottom:2px solid #e8ddd3}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#4f46e5);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .brand{font-size:24px;font-weight:bold;color:#1a0f0a}.brand-sub{font-size:11px;color:#888;letter-spacing:.2em;text-transform:uppercase;margin-top:2px}
+  .date{margin-left:auto;font-size:12px;color:#999}
+  .profile{display:flex;gap:24px;align-items:flex-start;background:white;border-radius:16px;padding:24px;margin-bottom:28px;box-shadow:0 2px 16px rgba(0,0,0,.06)}
+  .photo{width:120px;height:160px;border-radius:12px;object-fit:cover;flex-shrink:0;border:3px solid #e8ddd3}
+  .tone-circle{width:64px;height:64px;border-radius:50%;border:3px solid white;box-shadow:0 4px 12px rgba(0,0,0,.15);flex-shrink:0;margin-right:8px}
+  .profile-info{flex:1}
+  .tag{display:inline-block;background:#f0e8de;color:#5a3a2a;padding:2px 10px;border-radius:20px;font-size:11px;margin-right:6px;margin-top:4px}
+  h2{font-size:18px;font-weight:bold;margin:28px 0 14px;padding-bottom:8px;border-bottom:1px solid #e8ddd3;display:flex;align-items:center;gap:8px}
+  .season-bar{height:8px;width:100%;border-radius:4px;margin:10px 0 16px}
+  .season-palettes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .swatch-sm{width:30px;height:30px;border-radius:6px;border:1px solid rgba(0,0,0,.08)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+  .card{border:1px solid #e8ddd3;border-radius:10px;overflow:hidden;background:white}
+  .card-swatch{height:60px;width:100%}
+  .card-body{padding:10px;font-size:12px}
+  .bar{height:3px;border-radius:2px;margin:5px 0}
+  .avoid-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .avoid-card{border-radius:8px;overflow:hidden;border:1px solid #e8ddd3;opacity:.75}
+  .style-item{background:#fff8f3;border:1px solid #e8ddd3;border-radius:8px;padding:11px 14px;margin:6px 0;font-size:12px}
+  .footer{margin-top:40px;padding-top:20px;border-top:1px solid #e8ddd3;font-size:11px;color:#aaa;text-align:center}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275Z"/></svg></div>
+  <div><div class="brand">Skin Sync</div><div class="brand-sub">AI Color Intelligence Report</div></div>
+  <div class="date">Generated ${new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})}</div>
+</div>
+
+<div class="profile">
+  <img class="photo" src="data:image/jpeg;base64,${photoBase64}" alt="Your photo"/>
+  <div class="profile-info">
+    <p style="font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#888;margin-bottom:4px">Detected Skin Tone</p>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div class="tone-circle" style="background:${result.skinTone.hex}"></div>
+      <h1 style="font-size:22px">${result.skinTone.name}</h1>
+    </div>
+    <div style="margin-bottom:10px">
+      <span class="tag">${result.undertone} undertone</span>
+      <span class="tag">${result.faceShape ?? "oval"} face shape</span>
+      <span class="tag" style="font-family:monospace">${result.skinTone.hex}</span>
+    </div>
+    <p style="font-size:13px;color:#555;line-height:1.6">${result.description}</p>
+    <div style="margin-top:14px;padding:12px;background:#f0e8de;border-radius:8px">
+      <p style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.15em;color:#888;margin-bottom:4px">Your Color Season</p>
+      <p style="font-size:16px;font-weight:bold">${colorSeason.badge} ${colorSeason.subSeason}</p>
+      <p style="font-size:12px;color:#666;margin-top:4px;line-height:1.5">${colorSeason.description}</p>
+    </div>
+  </div>
+</div>
+
+<h2>🎨 Your Complete Season Palette</h2>
+<div style="background:white;border-radius:12px;padding:16px;border:1px solid #e8ddd3">
+  <div class="season-bar" style="background:linear-gradient(90deg,${colorSeason.palette.slice(0,12).join(",")})"></div>
+  <div class="season-palettes">
+    ${colorSeason.palette.map(hex => `<div class="swatch-sm" style="background:${hex}" title="${hex}"></div>`).join("")}
+  </div>
+</div>
+
+<h2>✅ Colors to Embrace</h2>
+<div class="grid">
+  ${result.bestColors.map(c => `
+  <div class="card">
+    <div class="card-swatch" style="background:${c.hex}"></div>
+    <div class="card-body">
+      <strong style="font-size:12px">${c.name}</strong>
+      <div style="font-size:10px;color:#888;font-family:monospace">${c.hex} · ${c.score}%</div>
+      <div class="bar" style="background:#22c55e;width:${c.score}%"></div>
+      <p style="font-size:11px;color:#666;margin-top:3px">${c.reason}</p>
+    </div>
+  </div>`).join("")}
+</div>
+
+<h2>🚫 Colors to Avoid</h2>
+<div class="avoid-grid">
+  ${result.avoidColors.map(c => `
+  <div class="avoid-card">
+    <div style="height:48px;background:${c.hex}"></div>
+    <div style="padding:8px;font-size:11px"><strong>${c.name}</strong><p style="color:#888;margin-top:3px">${c.reason}</p></div>
+  </div>`).join("")}
+</div>
+
+${allStyles.length > 0 ? `
+<h2>💄 Style Recommendations</h2>
+${allStyles.map(s => `<div class="style-item"><strong>${s.title}</strong><p style="color:#555;margin-top:4px">${s.description}</p></div>`).join("")}
+` : ""}
+
+<div class="footer">Crafted by Anas Designs · Skin Sync AI Color Intelligence · skinsync.app</div>
+</body></html>`;
+}
+
 // ── Main component ────────────────────────────────────────────────────────────
 export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsStepProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const [selectedColor, setSelectedColor] = useState<ColorRecommendation | null>(null);
   const [dlLoading, setDlLoading] = useState<"" | "png" | "jpeg" | "pdf">("");
-  const resultsRef = useRef<HTMLDivElement>(null);
 
   const createSession = useCreateSkinSession();
 
@@ -1331,106 +1447,88 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
     );
   };
 
+  // Render the report HTML into an off-screen div, capture it, remove it
+  const captureReport = async (): Promise<HTMLCanvasElement> => {
+    const colorSeason = getColorSeason(result.undertone, result.skinTone.hex);
+    const htmlStr = buildReportHTML(result, photoBase64, colorSeason);
+
+    // Create a hidden iframe to render the report cleanly (no canvas conflicts)
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:900px;height:1px;border:none;visibility:hidden";
+    document.body.appendChild(iframe);
+
+    await new Promise<void>((resolve) => {
+      iframe.onload = () => resolve();
+      iframe.srcdoc = htmlStr;
+    });
+
+    // Wait a tick for styles to render
+    await new Promise((r) => setTimeout(r, 400));
+
+    const doc = iframe.contentDocument!;
+    const body = doc.body;
+    const fullHeight = Math.max(body.scrollHeight, body.offsetHeight, doc.documentElement.scrollHeight);
+    iframe.style.height = fullHeight + "px";
+
+    // Wait for images inside the iframe
+    await new Promise((r) => setTimeout(r, 300));
+
+    const { default: html2canvas } = await import("html2canvas");
+    const canvas = await html2canvas(body, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#fdf8f3",
+      logging: false,
+      width: 900,
+      height: fullHeight,
+      windowWidth: 900,
+      windowHeight: fullHeight,
+    });
+
+    document.body.removeChild(iframe);
+    return canvas;
+  };
+
   const handleDownloadImage = async (format: "png" | "jpeg") => {
-    if (!resultsRef.current) return;
     setDlLoading(format);
     try {
-      const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(resultsRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#fdf8f3",
-        logging: false,
-      });
+      const canvas = await captureReport();
       const a = document.createElement("a");
-      a.href = canvas.toDataURL(format === "jpeg" ? "image/jpeg" : "image/png", 0.96);
+      a.href = canvas.toDataURL(format === "jpeg" ? "image/jpeg" : "image/png", 0.95);
       a.download = `skin-sync-report.${format}`;
+      document.body.appendChild(a);
       a.click();
-    } catch {
-      toast({ title: "Export failed", description: "Could not capture the page. Try again.", variant: "destructive" });
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error("Export error:", err);
+      toast({ title: "Export failed", description: "Could not generate the image. Try the HTML download instead.", variant: "destructive" });
     } finally {
       setDlLoading("");
     }
   };
 
   const handleDownloadPDF = async () => {
-    if (!resultsRef.current) return;
     setDlLoading("pdf");
     try {
-      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await captureReport();
       const { default: jsPDF } = await import("jspdf");
-      const canvas = await html2canvas(resultsRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#fdf8f3",
-        logging: false,
-      });
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
-      const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: [canvas.width / 2, canvas.height / 2] });
-      pdf.addImage(imgData, "JPEG", 0, 0, canvas.width / 2, canvas.height / 2);
+      const pw = canvas.width / 2;
+      const ph = canvas.height / 2;
+      const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: [pw, ph] });
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pw, ph);
       pdf.save("skin-sync-report.pdf");
-    } catch {
-      toast({ title: "PDF export failed", description: "Could not generate PDF. Try again.", variant: "destructive" });
+    } catch (err) {
+      console.error("PDF error:", err);
+      toast({ title: "PDF export failed", description: "Could not generate PDF. Try the HTML download instead.", variant: "destructive" });
     } finally {
       setDlLoading("");
     }
   };
 
   const handleDownload = () => {
-    const styles = result.styleRecommendations;
-    const allStyles = [
-      ...(styles.hairstyles ?? []),
-      ...(styles.beardStyles ?? []),
-      ...(styles.makeupTips ?? []),
-      ...(styles.lipstickShades ?? []),
-      ...(styles.eyebrowTips ?? []),
-      ...(styles.skincareTips ?? []),
-    ];
-
-    const html = `<!DOCTYPE html>
-<html>
-<head>
-  <title>Skin Sync Report</title>
-  <style>
-    body{font-family:Georgia,serif;max-width:860px;margin:0 auto;padding:48px 32px;color:#2d1e14;background:#fdf8f3}
-    h1{font-size:2.4rem;margin-bottom:4px}h2{font-size:1.4rem;margin-top:36px;border-bottom:1px solid #e4d5c3;padding-bottom:8px}
-    .swatch{width:80px;height:80px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.08)}
-    .tone-row{display:flex;align-items:center;gap:20px;margin:16px 0}
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:16px}
-    .card{border:1px solid #e4d5c3;border-radius:10px;overflow:hidden;background:white}
-    .card-swatch{height:80px;width:100%}.card-body{padding:12px;font-size:13px}
-    .score-bar{height:4px;border-radius:2px;margin:6px 0}
-    .style-item{background:#fff8f3;border:1px solid #e4d5c3;border-radius:8px;padding:12px 14px;margin:8px 0}
-    .tag{display:inline-block;background:#f0e8de;padding:2px 10px;border-radius:20px;font-size:12px;margin-right:6px}
-  </style>
-</head>
-<body>
-  <h1>Skin Sync Report</h1>
-  <p style="color:#888;font-size:13px">Generated by Skin Sync AI</p>
-  <h2>Your Skin Profile</h2>
-  <div class="tone-row">
-    <div class="swatch" style="background:${result.skinTone.hex}"></div>
-    <div>
-      <strong style="font-size:1.3rem">${result.skinTone.name}</strong>
-      <div style="margin-top:6px"><span class="tag">${result.undertone} undertone</span><span class="tag">${result.faceShape} face</span></div>
-      <p style="font-size:13px;margin-top:8px;color:#555">${result.description}</p>
-    </div>
-  </div>
-  <h2>Colors to Embrace</h2>
-  <div class="grid">${result.bestColors.map(c => `
-    <div class="card"><div class="card-swatch" style="background:${c.hex}"></div>
-    <div class="card-body"><strong>${c.name}</strong><span style="font-size:11px;color:#888">${c.hex} · Score:${c.score}%</span>
-    <div class="score-bar" style="background:#22c55e;width:${c.score}%"></div>
-    <p style="font-size:12px;color:#666;margin:4px 0">${c.reason}</p></div></div>`).join("")}
-  </div>
-  <h2>Colors to Avoid</h2>
-  <div class="grid">${result.avoidColors.map(c => `
-    <div class="card"><div class="card-swatch" style="background:${c.hex}"></div>
-    <div class="card-body"><strong>${c.name}</strong><p style="font-size:12px;color:#666;margin:4px 0">${c.reason}</p></div></div>`).join("")}
-  </div>
-  ${allStyles.length > 0 ? `<h2>Style Recommendations</h2>${allStyles.map(s => `<div class="style-item"><strong>${s.title}</strong><p style="font-size:13px;color:#555;margin:0">${s.description}</p></div>`).join("")}` : ""}
-</body></html>`;
-
+    const cs = getColorSeason(result.undertone, result.skinTone.hex);
+    const html = buildReportHTML(result, photoBase64, cs);
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1453,7 +1551,6 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
 
   return (
     <motion.div
-      ref={resultsRef}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="max-w-5xl mx-auto w-full space-y-8"
