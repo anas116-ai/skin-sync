@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Skin Sync API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: skin
+    description: Skin tone analysis and color recommendations
 paths:
   /healthz:
     get:
@@ -24,6 +26,96 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /skin/analyze:
+    post:
+      operationId: analyzeSkinTone
+      tags: [skin]
+      summary: Analyze skin tone from image
+      description: Accepts a base64 image, extracts skin tone, undertone, and returns color recommendations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeSkinToneBody"
+      responses:
+        "200":
+          description: Skin analysis result with color recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinAnalysisResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /skin/sessions:
+    post:
+      operationId: createSkinSession
+      tags: [skin]
+      summary: Save a skin analysis session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSkinSessionBody"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinSession"
+    get:
+      operationId: listSkinSessions
+      tags: [skin]
+      summary: List recent skin analysis sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SkinSession"
+
+  /skin/sessions/{id}:
+    get:
+      operationId: getSkinSession
+      tags: [skin]
+      summary: Get a specific skin analysis session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinSession"
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +126,146 @@ components:
       required:
         - status
 
+    AnalyzeSkinToneBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image data (without data URI prefix)
+        gender:
+          type: string
+          enum: [male, female, other]
+        language:
+          type: string
+          description: Selected language code (e.g. en, te, hi)
+      required:
+        - imageBase64
+
+    SkinAnalysisResult:
+      type: object
+      properties:
+        skinTone:
+          $ref: "#/components/schemas/SkinTone"
+        bestColors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorRecommendation"
+        avoidColors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorRecommendation"
+        undertone:
+          type: string
+          enum: [warm, cool, neutral]
+        description:
+          type: string
+          description: Short description of the skin tone analysis
+      required:
+        - skinTone
+        - bestColors
+        - avoidColors
+        - undertone
+        - description
+
+    SkinTone:
+      type: object
+      properties:
+        hex:
+          type: string
+          description: Hex color of detected skin tone
+        name:
+          type: string
+          description: Human-readable skin tone name
+        luminance:
+          type: number
+          description: Relative luminance (0-1)
+      required:
+        - hex
+        - name
+        - luminance
+
+    ColorRecommendation:
+      type: object
+      properties:
+        hex:
+          type: string
+          description: Hex color code
+        name:
+          type: string
+          description: Color name in English
+        score:
+          type: number
+          description: Score 0-100 indicating how well it enhances skin
+        reason:
+          type: string
+          description: Short explanation
+      required:
+        - hex
+        - name
+        - score
+        - reason
+
+    CreateSkinSessionBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+        gender:
+          type: string
+        language:
+          type: string
+        result:
+          $ref: "#/components/schemas/SkinAnalysisResult"
+      required:
+        - result
+
+    SkinSession:
+      type: object
+      properties:
+        id:
+          type: integer
+        gender:
+          type: string
+          nullable: true
+        language:
+          type: string
+          nullable: true
+        undertone:
+          type: string
+        skinToneHex:
+          type: string
+        skinToneName:
+          type: string
+        bestColors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorRecommendation"
+        avoidColors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorRecommendation"
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - undertone
+        - skinToneHex
+        - skinToneName
+        - bestColors
+        - avoidColors
+        - description
+        - createdAt
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message

@@ -1,0 +1,209 @@
+🚀 🧠 SKIN SYNC — COMPLETE MASTER PROMPT
+🎯 1. CORE IDEA
+
+Skin Sync అనేది ఒక AI-powered web application
+👉 user photo తీసుకుని
+👉 వారి skin tone analyze చేసి
+👉 వారికి best & avoid clothing colors suggest చేసే system
+
+🎯 2. MAIN GOAL
+
+👉 User ఏ color dress వేసుకుంటే:
+
+✔ face glow అవ్వాలి
+✔ skin dull కాకూడదు
+✔ natural look రావాలి
+
+[Inference]
+👉 ఇది color recommendation engine + computer vision system
+
+🎯 3. USER FLOW (FULL)
+🔹 STEP 1 — Welcome Page
+
+👉 user open చేస్తే:
+
+Skin Sync అంటే ఏమిటి clear explanation
+AI use case
+benefits
+
+👉 CTA: Get Started
+
+🔹 STEP 2 — Language Selection
+
+👉 user select చేస్తాడు:
+
+English
+Telugu
+Hindi
+Urdu
+Arabic
+Tamil
+Kannada
+Malayalam
+Bengali
+
+👉 IMPORTANT:
+
+✔ UI మొత్తం language change అవ్వాలి
+✔ dynamic translation
+
+🔹 STEP 3 — Gender Selection
+
+👉 optional but UI personalization కోసం:
+
+Male
+Female
+🔹 STEP 4 — Photo Input
+
+👉 2 options:
+
+✔ Upload file
+✔ Camera capture
+
+👉 REQUIREMENT:
+
+✔ camera permission ask చేయాలి
+✔ mobile & laptop support
+
+🔹 STEP 5 — AI Processing
+
+👉 backend లో జరిగేది:
+
+🧠 4. AI PIPELINE (CORE ENGINE)
+🔹 4.1 Face & Skin Detection
+
+👉 detect:
+
+face region
+exposed skin pixels
+🔹 4.2 Skin Tone Extraction
+
+👉 calculate:
+
+average skin color
+undertone (warm / cool / neutral)
+🔹 4.3 Color Palette Processing
+
+👉 full color wheel internally use చేయాలి
+👉 UI లో show చేయకూడదు
+
+👉 system:
+
+100+ colors check చేయాలి
+ప్రతి color skin మీద ఎలా effect ఇస్తుందో analyze చేయాలి
+🔹 4.4 Color Scoring Engine
+
+👉 ప్రతి color కి score:
+
+✔ enhances skin → BEST
+❌ dull look → AVOID
+
+[Inference]
+👉 ఇది distance calculation + perceptual color models మీద ఆధారపడుతుంది (e.g. LAB color space)
+
+🔹 4.5 Final Output
+
+👉 generate చేయాలి:
+
+✅ BEST COLORS
+list of colors
+color name
+hex code
+❌ AVOID COLORS
+list
+explanation
+🎨 5. UI OUTPUT DESIGN
+🔹 5.1 Color Results Section
+
+👉 UI లో:
+
+grid of colors
+each color clickable
+
+👉 ప్రతి color కి:
+
+✔ name
+✔ hex code
+✔ preview
+
+🔹 5.2 Live Try-On (IMPORTANT)
+
+👉 user color click చేస్తే:
+
+✔ shirt area detect చేయాలి
+✔ ONLY shirt మీద color apply అవ్వాలి
+
+👉 MUST:
+
+❌ face కి కాకూడదు
+❌ background కి కాకూడదు
+
+[Inference]
+👉 దీనికి segmentation model అవసరం
+
+🔹 5.3 Blend Requirement
+
+👉 color overlay కాకూడదు
+👉 realistic blend కావాలి
+
+✔ lighting preserve
+✔ shadows preserve
+✔ cloth texture visible ఉండాలి
+
+🚫 6. COLOR WHEEL RULE
+
+👉 IMPORTANT RULE:
+
+❌ UI లో color wheel చూపించకూడదు
+✔ backend లో మాత్రమే use చేయాలి
+
+🌍 7. MULTI-LANGUAGE SYSTEM
+
+👉 user language select చేస్తే:
+
+✔ మొత్తం UI change అవ్వాలి
+✔ color names కూడా translate అవ్వాలి
+
+🎯 8. TRUST FACTOR
+
+👉 user కి feel రావాలి:
+
+✔ “ఈ app correct suggest చేస్తుంది”
+✔ comparison clear గా ఉండాలి
+
+👉 UI లో:
+
+Best vs Avoid side-by-side
+visual difference
+⚙️ 9. TECH STACK
+Frontend
+React
+Backend
+FastAPI / Node
+AI
+OpenCV
+MediaPipe
+Segmentation Model (U2Net / DeepLab)
+🚀 10. FUTURE FEATURES
+
+👉 add చేయవచ్చు:
+
+outfit recommendations
+shopping links
+skin type detection
+seasonal colors
+💥 FINAL ONE-LINE
+
+👉 Skin Sync = AI system that tells which colors make you look better based on your skin tone
+
+⚠️ FINAL TRUTH
+
+[Inference]
+👉 ఇది basic website కాదు
+👉 ఇది AI product (startup-level)
+
+edhi complete report vasthundho adhi download chesukune option kuda VUNDALI  inka eamina add cheyala cheppu imp vunte inka manam eamina better cheyavaccha & ui/ux design chala premium ga vundali ardham aeindha cheygalama wesbite , dheniki nenu vs code use chesthunna already code kuda start chesa madhyalo agipoya ledhu nuvu complete fresh start cheddam ante perfcet ga cheddam , index.jx, styles.css, App.js ane files kuda vs  code lo vunnai asalu eam cheddamu nuve cheppu na complete website kavali & Skin Sync welcome lo ne clear ga ardham avvali ade ni website aeithe ela chesthavo ala kavali clean & proffestional best font with simple
+
+user ki selec chesukunna colour 100% perfect ga same colour lo ki marali, colour pallete rgb, cmyk, colour wheel lo vunna anni colours anni tones tho check chesi perfect ga colours suggest cheyali 100% vasthundha rada website adhi cheppu, first website ki welcome ravali Skin Sync ane branding oka template thisukoni a welcome page chala beautiful ga design aye vundali chala highly professional with use background designs welcome page lo ne skin sync ento clear visuval vundali & langugae is drop down lo vundali antha open ga vundakudadhu, gender selction lo animated symbols vundali, & prathi yokka page lo new styles backgrounds templates tho designfull clear ga perfect ga vyndali ardham aeindha. 
+
+first thing e webbsite avuthundha ledha, entha time paduthundhi, perfecet accueare result kosam & eam eam kavali softwares, complete requiremnts explain chey & asalu niku e website gurinchi eam ardham aeindhi ani pin to pin explantion kavali a tharvutha websie code ivvu pergfect & final malla code changes avi eam vundakudahu ardham aeindha antha perfect ga vundali 
