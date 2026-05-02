@@ -76,18 +76,28 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
- * Smart colour try-on using HSL colour-mode blending.
+ * Smart clothing-only colour try-on.
  *
- * Strategy:
- *  - Pixels with LOW saturation (neutrals / greys / whites / near-blacks)
- *    → fully recoloured with the target hue/sat, keeping original lightness
- *  - Pixels with MEDIUM-LOW saturation (slightly coloured areas)
- *    → partially blended
- *  - Pixels with HIGH saturation (skin, hair, strong background colours)
- *    → left almost untouched
+ * Two independent gates must BOTH pass for a pixel to be recoloured:
  *
- * This means a grey shirt turns perfectly into navy/red/green while the
- * face, hair, and colourful backgrounds stay natural.
+ * 1. SATURATION GATE — only neutral/grey pixels qualify (sat < 0.20).
+ *    Skin, hair, and vivid backgrounds are protected regardless of position.
+ *
+ * 2. SPATIAL BODY MASK — an elliptical "shirt zone" centred in the lower
+ *    half of the frame.  Every pixel outside it (edges, top background,
+ *    bottom background) gets weight 0 and is never touched.
+ *
+ *    Horizontal: steep cosine³ bell peaked at the horizontal centre.
+ *                Falls to ~0 at ±35 % from centre → background at the
+ *                sides of the frame is completely protected.
+ *    Vertical  : zero for top 30 % (face / head / sky above),
+ *                linear ramp 30–43 % (neck / collar transition),
+ *                full weight 43–88 % (shirt body),
+ *                linear fade 88–100 % (bottom of frame).
+ *
+ * Final blend = spatialWeight × (1 − sat/0.20).
+ * This keeps edges, background walls, face, and hair fully untouched
+ * while the grey shirt turns cleanly into the selected colour.
  */
 function applySmartColour(
   ctx: CanvasRenderingContext2D,
@@ -103,28 +113,50 @@ function applySmartColour(
   const [tr, tg, tb] = hexToRgb(targetHex);
   const [th, ts] = rgbToHsl(tr, tg, tb);
 
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const [, pixSat, pixLit] = rgbToHsl(r, g, b);
+  for (let py = 0; py < height; py++) {
+    // ── Vertical weight (face zone excluded) ───────────────────────────
+    const ny = py / height;
+    let vWeight: number;
+    if      (ny < 0.30) vWeight = 0;                          // face/head/sky — untouched
+    else if (ny < 0.43) vWeight = (ny - 0.30) / 0.13;        // neck/shoulder ramp-in
+    else if (ny <= 0.88) vWeight = 1.0;                       // full shirt zone
+    else                 vWeight = Math.max(0, (1.0 - ny) / 0.12); // fade at very bottom
 
-    // Saturation threshold: below 0.22 = almost grey → fully recolour
-    // Between 0.22–0.45 → partial blend, fading out
-    // Above 0.45 → skip (skin, hair, vivid backgrounds)
-    if (pixSat > 0.45) continue;
+    if (vWeight === 0) continue; // skip whole row
 
-    const blend = pixSat < 0.22 ? 1.0 : 1.0 - (pixSat - 0.22) / 0.23;
+    for (let px = 0; px < width; px++) {
+      // ── Horizontal weight (edges excluded) ─────────────────────────
+      const nx = px / width;
+      const hDist = Math.abs(nx - 0.5) * 2; // 0 = centre, 1 = edge
+      if (hDist >= 1) continue;
+      // cosine³ bell: very steep — drops to <5 % at |nx-0.5| > 0.38
+      const hWeight = Math.pow(Math.cos((hDist * Math.PI) / 2), 3);
 
-    // Target saturation scaled by the pixel's original lightness:
-    // very dark pixels (near-black) and very light pixels (near-white)
-    // get less saturation boost so black stays black-ish, white stays light.
-    const litFactor = 1 - Math.abs(pixLit - 0.5) * 1.2;
-    const newSat = Math.max(0, Math.min(1, ts * Math.max(0, litFactor)));
+      const spatialWeight = hWeight * vWeight;
+      if (spatialWeight < 0.04) continue;
 
-    const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
+      // ── Saturation gate ────────────────────────────────────────────
+      const i = (py * width + px) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const [, pixSat, pixLit] = rgbToHsl(r, g, b);
 
-    data[i]     = Math.round(r + (nr - r) * blend);
-    data[i + 1] = Math.round(g + (ng - g) * blend);
-    data[i + 2] = Math.round(b + (nb - b) * blend);
+      // Only affect near-neutral pixels (sat < 0.20)
+      if (pixSat >= 0.20) continue;
+
+      // More neutral → stronger recolour
+      const satBlend = 1.0 - pixSat / 0.20;
+      const totalBlend = spatialWeight * satBlend;
+      if (totalBlend < 0.02) continue;
+
+      // Apply hue + saturation of target colour, keep original lightness
+      const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.3);
+      const newSat = Math.min(1, ts * litFactor);
+      const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
+
+      data[i]     = Math.round(r + (nr - r) * totalBlend);
+      data[i + 1] = Math.round(g + (ng - g) * totalBlend);
+      data[i + 2] = Math.round(b + (nb - b) * totalBlend);
+    }
   }
 
   ctx.putImageData(imageData, 0, 0);
