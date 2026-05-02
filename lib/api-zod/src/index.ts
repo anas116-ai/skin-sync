@@ -8,3 +8,4 @@ export {
   GetSkinSessionParams,
   GetSkinSessionResponse,
 } from "./generated/api";
+export * from "./generated/types";
