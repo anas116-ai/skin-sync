@@ -388,6 +388,150 @@ function applySegmentedColour(
   ctx.putImageData(imageData, 0, 0);
 }
 
+// ── Hair colour try-on ────────────────────────────────────────────────────────
+function applyHairColour(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetHex: string,
+  width: number,
+  height: number,
+  hairMask: Float32Array,
+  maskWidth: number,
+  maskHeight: number,
+  intensity = 0.9
+) {
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [th, ts, tl] = rgbToHsl(tr, tg, tb);
+  for (let py = 0; py < height; py++) {
+    const v = py / (height - 1);
+    for (let px = 0; px < width; px++) {
+      const u = px / (width - 1);
+      const conf = sampleMaskBilinear(hairMask, maskWidth, maskHeight, u, v);
+      if (conf < 0.25) continue;
+      const feathered = smoothstep(0.25, 0.55, conf);
+      const blend = feathered * intensity;
+      if (blend < 0.01) continue;
+      const i = (py * width + px) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const [, , pixLit] = rgbToHsl(r, g, b);
+      // Keep relative lightness (highlights/shadows) — blend 65% original + 35% target
+      const blendedLit = pixLit * 0.65 + tl * 0.35;
+      const newSat = Math.min(1, ts * 0.85);
+      const [nr, ng, nb] = hslToRgb(th, newSat, blendedLit);
+      data[i]     = Math.round(r + (nr - r) * blend);
+      data[i + 1] = Math.round(g + (ng - g) * blend);
+      data[i + 2] = Math.round(b + (nb - b) * blend);
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ── Beard colour try-on ───────────────────────────────────────────────────────
+function applyBeardColour(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetHex: string,
+  width: number,
+  height: number,
+  faceSkinMask: Float32Array,
+  maskWidth: number,
+  maskHeight: number,
+  intensity = 0.75
+) {
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [th, ts] = rgbToHsl(tr, tg, tb);
+  for (let py = 0; py < height; py++) {
+    const ny = py / height;
+    // Beard occupies lower face: ~50%-93% of image height
+    if (ny < 0.50 || ny > 0.93) continue;
+    // Vertical weight — increases toward chin, softer at upper lip
+    const vWeight = smoothstep(0.50, 0.68, ny) * smoothstep(0.93, 0.80, ny);
+    if (vWeight < 0.05) continue;
+    const v = py / (height - 1);
+    for (let px = 0; px < width; px++) {
+      const nx = px / width;
+      // Horizontal: beard in centre 72% of width
+      const hDist = Math.abs(nx - 0.5) * 2;
+      if (hDist > 0.72) continue;
+      const hWeight = Math.pow(1 - hDist / 0.72, 0.6);
+      const u = px / (width - 1);
+      const conf = sampleMaskBilinear(faceSkinMask, maskWidth, maskHeight, u, v);
+      if (conf < 0.28) continue;
+      const feathered = smoothstep(0.28, 0.55, conf);
+      const blend = feathered * vWeight * hWeight * intensity;
+      if (blend < 0.02) continue;
+      const i = (py * width + px) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const [, , pixLit] = rgbToHsl(r, g, b);
+      // Beards look natural when capped darker
+      const cappedLit = Math.min(pixLit, 0.48);
+      const litFactor = Math.max(0.35, 1 - pixLit * 0.6);
+      const newSat = Math.min(0.75, ts * litFactor);
+      const [nr, ng, nb] = hslToRgb(th, newSat, cappedLit);
+      data[i]     = Math.round(r + (nr - r) * blend);
+      data[i + 1] = Math.round(g + (ng - g) * blend);
+      data[i + 2] = Math.round(b + (nb - b) * blend);
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ── Hair & beard colour palettes ──────────────────────────────────────────────
+const HAIR_COLORS: { hex: string; name: string }[] = [
+  // Natural blacks & browns
+  { hex: "#0A0A0A", name: "Jet Black" },
+  { hex: "#1C0A00", name: "Blue-Black" },
+  { hex: "#2C1503", name: "Darkest Brown" },
+  { hex: "#3B1F0A", name: "Dark Brown" },
+  { hex: "#5C3317", name: "Medium Brown" },
+  { hex: "#7B4F2E", name: "Light Brown" },
+  { hex: "#9B6B3A", name: "Warm Brown" },
+  // Blonde
+  { hex: "#B8864E", name: "Dark Blonde" },
+  { hex: "#C8A96E", name: "Dirty Blonde" },
+  { hex: "#DBC08A", name: "Honey Blonde" },
+  { hex: "#E8D5A3", name: "Golden Blonde" },
+  { hex: "#F5ECD4", name: "Platinum Blonde" },
+  // Auburn & reds
+  { hex: "#6B2737", name: "Deep Burgundy" },
+  { hex: "#7B2D2D", name: "Dark Auburn" },
+  { hex: "#8B3A2A", name: "Auburn" },
+  { hex: "#A0522D", name: "Copper Auburn" },
+  { hex: "#B5651D", name: "Copper" },
+  // Gray & silver
+  { hex: "#A8A8A8", name: "Light Gray" },
+  { hex: "#808080", name: "Medium Gray" },
+  { hex: "#5A5A5A", name: "Dark Gray" },
+  { hex: "#F0F0F0", name: "Silver White" },
+  // Fashion colours
+  { hex: "#4A0E8F", name: "Deep Violet" },
+  { hex: "#B5179E", name: "Magenta" },
+  { hex: "#F72585", name: "Hot Pink" },
+  { hex: "#FF4500", name: "Fire Red" },
+  { hex: "#1B4332", name: "Forest Green" },
+  { hex: "#0066CC", name: "Electric Blue" },
+  { hex: "#00B4D8", name: "Teal Blue" },
+];
+
+const BEARD_COLORS: { hex: string; name: string }[] = [
+  { hex: "#0A0A0A", name: "Jet Black" },
+  { hex: "#2C1503", name: "Dark Brown" },
+  { hex: "#5C3317", name: "Medium Brown" },
+  { hex: "#9B6B3A", name: "Light Brown" },
+  { hex: "#B8860B", name: "Golden Brown" },
+  { hex: "#8B3A2A", name: "Auburn" },
+  { hex: "#B5651D", name: "Red Copper" },
+  { hex: "#808080", name: "Salt & Pepper" },
+  { hex: "#5A5A5A", name: "Dark Gray" },
+  { hex: "#F0F0F0", name: "White Silver" },
+];
+
 // ── Pants colour coordination ─────────────────────────────────────────────────
 function computePantsColors(
   shirtHex: string,
@@ -433,37 +577,41 @@ function computePantsColors(
   ];
 }
 
-// ── Side-by-side try-on panel ─────────────────────────────────────────────────
+// ── Unified try-on section (clothing + hair + beard) ─────────────────────────
 type SegMask = { data: Float32Array; w: number; h: number };
+type AllMasks = { clothes: SegMask | null; hair: SegMask | null; faceSkin: SegMask | null };
+type TryOnMode = "clothing" | "hair" | "beard";
 
 const CANVAS_W = 400;
 const CANVAS_H = 533;
 
-function SideBySidePanel({
+function TryOnSection({
   photoBase64,
   selectedColor,
+  gender,
 }: {
   photoBase64: string;
   selectedColor: ColorRecommendation | null;
+  gender: string;
 }) {
   const origCanvasRef   = useRef<HTMLCanvasElement>(null);
   const tintedCanvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef          = useRef<HTMLImageElement | null>(null);
-  const maskRef         = useRef<SegMask | null>(null);
+  const masksRef        = useRef<AllMasks>({ clothes: null, hair: null, faceSkin: null });
 
   const [imgLoaded,  setImgLoaded]  = useState(false);
   const [segLoading, setSegLoading] = useState(false);
   const [segReady,   setSegReady]   = useState(false);
   const [segFailed,  setSegFailed]  = useState(false);
   const [intensity,  setIntensity]  = useState(85);
+  const [mode,       setMode]       = useState<TryOnMode>("clothing");
+  const [hairColor,  setHairColor]  = useState<{ hex: string; name: string } | null>(null);
+  const [beardColor, setBeardColor] = useState<{ hex: string; name: string } | null>(null);
 
-  // ── Load image + AI segmentation ──────────────────────────────────────────
+  // ── Load image + run segmentation ONCE, extract all 3 masks ───────────────
   useEffect(() => {
-    maskRef.current = null;
-    setImgLoaded(false);
-    setSegReady(false);
-    setSegFailed(false);
-    setSegLoading(false);
+    masksRef.current = { clothes: null, hair: null, faceSkin: null };
+    setImgLoaded(false); setSegReady(false); setSegFailed(false); setSegLoading(false);
 
     const img = new Image();
     img.onload = async () => {
@@ -473,19 +621,16 @@ function SideBySidePanel({
       try {
         const segmenter = await getSegmenter();
         const result: ImageSegmenterResult = segmenter.segment(img);
-        const chan = result.confidenceMasks?.[4]; // 4 = clothes
-        if (chan) {
-          maskRef.current = {
-            data: chan.getAsFloat32Array().slice(),
-            w: chan.width,
-            h: chan.height,
-          };
-        }
+        const extract = (idx: number): SegMask | null => {
+          const ch = result.confidenceMasks?.[idx];
+          if (!ch) return null;
+          return { data: ch.getAsFloat32Array().slice(), w: ch.width, h: ch.height };
+        };
+        masksRef.current = { clothes: extract(4), hair: extract(1), faceSkin: extract(3) };
         result.close();
         setSegReady(true);
       } catch {
-        setSegFailed(true);
-        setSegReady(true);
+        setSegFailed(true); setSegReady(true);
       } finally {
         setSegLoading(false);
       }
@@ -494,115 +639,169 @@ function SideBySidePanel({
     img.src = `data:image/jpeg;base64,${photoBase64}`;
   }, [photoBase64]);
 
-  // ── Draw original canvas ──────────────────────────────────────────────────
+  // ── Draw original ─────────────────────────────────────────────────────────
   useEffect(() => {
-    const canvas = origCanvasRef.current;
-    const img    = imgRef.current;
+    const canvas = origCanvasRef.current, img = imgRef.current;
     if (!canvas || !img || !imgLoaded) return;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+    canvas.getContext("2d")!.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
   }, [imgLoaded]);
 
-  // ── Draw tinted canvas ────────────────────────────────────────────────────
+  // ── Draw try-on — reacts to mode, colors, segmentation ───────────────────
+  const activeColor = mode === "clothing" ? selectedColor : mode === "hair" ? hairColor : beardColor;
+
   useEffect(() => {
-    const canvas = tintedCanvasRef.current;
-    const img    = imgRef.current;
+    const canvas = tintedCanvasRef.current, img = imgRef.current;
     if (!canvas || !img || !imgLoaded) return;
     const ctx = canvas.getContext("2d")!;
 
-    if (!selectedColor) {
-      // Show placeholder
+    if (!activeColor) {
       ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillStyle = "rgba(0,0,0,0.42)";
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
-      ctx.font = "bold 18px sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "bold 16px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("← Select a color", CANVAS_W / 2, CANVAS_H / 2 - 10);
-      ctx.font = "14px sans-serif";
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      ctx.fillText("to try it on here", CANVAS_W / 2, CANVAS_H / 2 + 16);
+      const hint = mode === "clothing" ? "Select a clothing color" : mode === "hair" ? "Pick a hair colour" : "Pick a beard colour";
+      ctx.fillText(hint, CANVAS_W / 2, CANVAS_H / 2 - 8);
+      ctx.font = "13px sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.fillText(mode === "clothing" ? "from Best Colors below" : "from the palette below", CANVAS_W / 2, CANVAS_H / 2 + 16);
       return;
     }
 
-    const mask = maskRef.current;
-    if (mask && !segFailed) {
-      applySegmentedColour(
-        ctx, img, selectedColor.hex,
-        CANVAS_W, CANVAS_H,
-        mask.data, mask.w, mask.h,
-        intensity / 100
-      );
+    const masks = masksRef.current;
+    if (mode === "clothing") {
+      const m = masks.clothes;
+      if (m && !segFailed) applySegmentedColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
+      else applySmartColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H);
+    } else if (mode === "hair") {
+      const m = masks.hair;
+      if (m && segReady && !segFailed) applyHairColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
+      else { ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H); }
     } else {
-      applySmartColour(ctx, img, selectedColor.hex, CANVAS_W, CANVAS_H);
+      const m = masks.faceSkin;
+      if (m && segReady && !segFailed) applyBeardColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
+      else { ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H); }
     }
-  }, [imgLoaded, selectedColor, segReady, segFailed, intensity]);
+  }, [imgLoaded, activeColor, mode, segReady, segFailed, intensity]);
 
-  const handleDownloadPhoto = useCallback(() => {
+  const handleDownload = useCallback(() => {
     const canvas = tintedCanvasRef.current;
-    if (!canvas || !selectedColor) return;
+    if (!canvas) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = "skin-sync-tryon.png";
+    a.download = `skin-sync-${mode}-tryon.png`;
     a.click();
-  }, [selectedColor]);
+  }, [mode]);
 
   return (
-    <div className="space-y-3">
-      {/* Side-by-side canvases */}
+    <div className="space-y-4">
+      {/* ── Mode tabs ── */}
+      <div className="flex items-center gap-2 flex-wrap">
+        {(["clothing", "hair", ...(gender === "male" ? ["beard"] : [])] as TryOnMode[]).map((m) => (
+          <button
+            key={m}
+            onClick={() => setMode(m)}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+              mode === m
+                ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                : "bg-muted/60 text-muted-foreground border-border hover:border-primary/40 hover:text-foreground"
+            }`}
+          >
+            {m === "clothing" && <Shirt size={12} />}
+            {m === "hair" && <Scissors size={12} />}
+            {m === "beard" && <span className="text-[11px]">✦</span>}
+            {m === "clothing" ? "Clothing" : m === "hair" ? "Hair Color" : "Beard Color"}
+          </button>
+        ))}
+        {segLoading && (
+          <span className="text-[10px] text-muted-foreground flex items-center gap-1 ml-1">
+            <RefreshCw size={9} className="animate-spin" /> AI detecting…
+          </span>
+        )}
+      </div>
+
+      {/* ── Side-by-side canvases ── */}
       <div className="grid grid-cols-2 gap-3">
-        {/* Original */}
         <div className="relative rounded-2xl overflow-hidden bg-black shadow-lg">
-          <canvas
-            ref={origCanvasRef}
-            width={CANVAS_W}
-            height={CANVAS_H}
-            className="w-full h-auto block"
-          />
-          <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">
-            Original
-          </span>
+          <canvas ref={origCanvasRef} width={CANVAS_W} height={CANVAS_H} className="w-full h-auto block" />
+          <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">Original</span>
         </div>
-
-        {/* Try-on */}
         <div className="relative rounded-2xl overflow-hidden bg-black shadow-lg">
-          <canvas
-            ref={tintedCanvasRef}
-            width={CANVAS_W}
-            height={CANVAS_H}
-            className="w-full h-auto block"
-          />
-          <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">
-            Try-On
-          </span>
-
-          {/* AI detecting badge */}
-          {segLoading && (
-            <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
-              <span className="text-xs bg-black/70 text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 animate-pulse backdrop-blur-sm">
-                <RefreshCw size={10} className="animate-spin" /> Detecting clothing…
-              </span>
-            </div>
-          )}
-
-          {/* Color overlay label */}
-          {selectedColor && !segLoading && (
+          <canvas ref={tintedCanvasRef} width={CANVAS_W} height={CANVAS_H} className="w-full h-auto block" />
+          <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">Try-On</span>
+          {activeColor && !segLoading && (
             <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
               <div className="flex items-center gap-1.5">
-                <div
-                  className="w-3.5 h-3.5 rounded-full border border-white/40 flex-shrink-0"
-                  style={{ backgroundColor: selectedColor.hex }}
-                />
-                <p className="text-white text-xs font-semibold truncate">{selectedColor.name}</p>
+                <div className="w-3.5 h-3.5 rounded-full border border-white/40 flex-shrink-0" style={{ backgroundColor: activeColor.hex }} />
+                <p className="text-white text-xs font-semibold truncate">{activeColor.name}</p>
               </div>
-              <p className="text-white/50 text-[10px] font-mono">{selectedColor.hex}</p>
+              <p className="text-white/50 text-[10px] font-mono">{activeColor.hex}</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* Intensity slider — only shown when color is active */}
-      {selectedColor && (
+      {/* ── Hair colour palette ── */}
+      {mode === "hair" && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Hair Colours</p>
+          <div className="flex flex-wrap gap-2">
+            {HAIR_COLORS.map((c) => (
+              <button
+                key={c.hex}
+                onClick={() => setHairColor(hairColor?.hex === c.hex ? null : c)}
+                title={c.name}
+                style={{ backgroundColor: c.hex, boxShadow: hairColor?.hex === c.hex ? `0 0 0 3px white, 0 0 0 5px ${c.hex}` : undefined }}
+                className={`w-8 h-8 rounded-full border border-white/50 transition-all hover:scale-110 shadow-sm ${
+                  hairColor?.hex === c.hex ? "scale-110" : ""
+                }`}
+              />
+            ))}
+          </div>
+          {hairColor && (
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold">{hairColor.name}</span>
+              <span className="font-mono text-[10px] ml-1.5 opacity-60">{hairColor.hex}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── Beard colour palette ── */}
+      {mode === "beard" && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Beard Colours</p>
+          <div className="flex flex-wrap gap-2">
+            {BEARD_COLORS.map((c) => (
+              <button
+                key={c.hex}
+                onClick={() => setBeardColor(beardColor?.hex === c.hex ? null : c)}
+                title={c.name}
+                style={{ backgroundColor: c.hex, boxShadow: beardColor?.hex === c.hex ? `0 0 0 3px white, 0 0 0 5px ${c.hex}` : undefined }}
+                className={`w-8 h-8 rounded-full border border-white/50 transition-all hover:scale-110 shadow-sm ${
+                  beardColor?.hex === c.hex ? "scale-110" : ""
+                }`}
+              />
+            ))}
+          </div>
+          {beardColor && (
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold">{beardColor.name}</span>
+              <span className="font-mono text-[10px] ml-1.5 opacity-60">{beardColor.hex}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {mode === "clothing" && (
+        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+          <Shirt size={11} /> Tap a color in the <strong>Best Colors</strong> section below to try it on
+        </p>
+      )}
+
+      {/* ── Intensity + download ── */}
+      {activeColor && (
         <div className="space-y-2 px-1">
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={13} className="text-muted-foreground flex-shrink-0" />
@@ -614,11 +813,7 @@ function SideBySidePanel({
             />
             <span className="text-[11px] text-muted-foreground w-7 text-right">{intensity}%</span>
           </div>
-          <Button
-            variant="outline" size="sm"
-            className="w-full text-xs gap-1.5"
-            onClick={handleDownloadPhoto}
-          >
+          <Button variant="outline" size="sm" className="w-full text-xs gap-1.5" onClick={handleDownload}>
             <ImageDown size={13} /> Save try-on photo
           </Button>
         </div>
@@ -914,14 +1109,14 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
         </div>
       </Card>
 
-      {/* ── Side-by-side try-on (full width, prominent) ── */}
+      {/* ── Unified try-on (clothing + hair + beard) ── */}
       <div>
         <h3 className="text-xl font-serif mb-4 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary" />
-          Live Color Try-On
-          <span className="text-sm font-normal text-muted-foreground ml-1">— select a color below to see it on your photo</span>
+          Live Try-On Studio
+          <span className="text-sm font-normal text-muted-foreground ml-1">— clothing · hair color · beard color</span>
         </h3>
-        <SideBySidePanel photoBase64={photoBase64} selectedColor={selectedColor} />
+        <TryOnSection photoBase64={photoBase64} selectedColor={selectedColor} gender={gender} />
       </div>
 
       {/* ── Two-column: Best colors + Pants ── */}
