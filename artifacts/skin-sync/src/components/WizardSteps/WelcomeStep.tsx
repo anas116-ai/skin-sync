@@ -151,11 +151,27 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             <Sparkles size={10} /> Deep AI · 12-Season Color Science
           </motion.div>
 
+          {/* Precision headline */}
+          <motion.h2
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.28, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+            className="text-lg sm:text-xl font-semibold tracking-wide mb-3"
+            style={{
+              background: "linear-gradient(90deg,#c4b5fd,#a5b4fc,#f9a8d4)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              backgroundClip: "text",
+            }}
+          >
+            Precision Colour Intelligence
+          </motion.h2>
+
           {/* Headline */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ delay: 0.35, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="text-4xl sm:text-5xl md:text-6xl font-serif text-white leading-[1.05] mb-5"
           >
             Wear Colors That
@@ -176,11 +192,10 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.45 }}
+            transition={{ delay: 0.48 }}
             className="text-white/50 text-base md:text-lg leading-relaxed mb-7 max-w-lg"
           >
-            Your skin holds a secret palette. One selfie — AI unlocks your color season,
-            best wardrobe colors &amp; live try-on studio in under 30 seconds.
+            Discover the colors that elevate your natural presence — powered by precision skin analysis.
           </motion.p>
 
           {/* Feature pills */}
