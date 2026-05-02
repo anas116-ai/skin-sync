@@ -627,75 +627,122 @@ const LIP_COLORS: { hex: string; name: string }[] = [
   { hex: "#A0005A", name: "Dark Magenta" },
 ];
 
-// ── Seasonal colour analysis ──────────────────────────────────────────────────
+// ── Authentic 12-season palette library (decoded from colorwise.me) ───────────
+const SEASON_PALETTES: Record<string, {
+  group: "Spring" | "Summer" | "Autumn" | "Winter";
+  badge: string;
+  palette: string[];   // 25 authentic swatches
+  description: string;
+}> = {
+  "Clear Spring": {
+    group: "Spring", badge: "🌸",
+    palette: ["#FFF9D7","#FCE300","#FDD26E","#FFCD00","#FFB81C","#FDAA63","#FF8200","#FF8D6D","#DA291C","#E40046","#D539B5","#A77BCA","#963CBD","#84329B","#00558C","#007FA3","#0087AE","#008EAA","#00A499","#77C5D5","#D0DF00","#A6631B","#BE5400","#5C462B","#453536"],
+    description: "You radiate warm, vivid clarity — bright yellows, vivid oranges, clear corals, electric aquas, and deep jewel blues all ignite on you.",
+  },
+  "Warm Spring": {
+    group: "Spring", badge: "🌸",
+    palette: ["#FCE300","#FDD26E","#FFCD00","#FFB81C","#F0B323","#D4C304","#C4D600","#A9C23F","#A8AD00","#74AA50","#6CC24A","#009F4D","#00A499","#2DCCD3","#6DCDB8","#9595D2","#963CBD","#DA291C","#B46A55","#EC5037","#A6631B","#FF8200","#FF8F1C","#FDAA63","#FFA38B"],
+    description: "Your warmth glows — golden yellows, fresh warm greens, vibrant oranges, peachy corals, and aqua blues all come alive on your sun-kissed complexion.",
+  },
+  "Light Spring": {
+    group: "Spring", badge: "🌸",
+    palette: ["#FFF9D7","#F1EB9C","#F5E1A4","#F8CFA9","#FCC89B","#D9EA9A","#D0DEBB","#A5DFD3","#A4DBE8","#9BCBEB","#C5B4E3","#D7A9E3","#FBDB65","#CAC7A7","#D3BC8D","#D9B48F","#FDAA63","#CDA077","#C0A392","#FF8D6D","#FAAA8D","#9595D2","#2DCCD3","#6DCDB8","#6CC24A"],
+    description: "Your delicate warmth shines through pastels — creamy ivories, soft peaches, pale aquas, light mints, and warm lavenders form your ethereal palette.",
+  },
+  "Soft Summer": {
+    group: "Summer", badge: "☁️",
+    palette: ["#F1BDC8","#FFA3B5","#9BCBEB","#6DCDB8","#9CAF88","#A39382","#C4A4A7","#D592AA","#F65275","#808286","#A277A6","#A05EB5","#A15A95","#86647A","#7C6992","#57728B","#5C82A5","#779FB5","#9BB8D3","#71C5E8","#A7A2C3","#9595D2","#009CA6","#484A51","#A83D72"],
+    description: "Your cool softness is your strength — muted roses, dusty mauves, powder blues, grayed lavenders, and soft teals blend with quiet sophistication.",
+  },
+  "Cool Summer": {
+    group: "Summer", badge: "☁️",
+    palette: ["#F395C7","#BCBDBE","#C4A4A7","#F57EB6","#E277CD","#C964CF","#A277A6","#808286","#00A376","#00B0B9","#00A9E0","#71C5E8","#57728B","#0077C8","#7965B2","#963CBD","#93328E","#AC145A","#BF0D3E","#E31C79","#EF60A3","#007681","#006F62","#484A51","#003057"],
+    description: "Your true cool beauty shines in pinks, lavenders, deep plums, cool blues, and teal-greens — never warm or golden, always crisp and cool.",
+  },
+  "Light Summer": {
+    group: "Summer", badge: "☁️",
+    palette: ["#C6DAE7","#99D6EA","#9BCBEB","#B8C9E1","#ECB3CB","#DD9CDF","#C4BFB6","#CDB5A7","#A39382","#F67599","#F57EB6","#CF92B7","#AD96DC","#9595D2","#6787B7","#808286","#C964CF","#A05EB5","#57728B","#3E6991","#9BB8D3","#71C5E8","#5BC2E7","#6DCDB8","#26D07C"],
+    description: "You are ethereally light and cool — powder blues, pale pinks, soft seafoam, light lavenders, and misty periwinkles flatter your delicate, porcelain-cool coloring.",
+  },
+  "Soft Autumn": {
+    group: "Autumn", badge: "🍂",
+    palette: ["#F5E1A4","#FCD299","#DFD1A7","#BBC592","#A3AA83","#A09958","#899064","#94795D","#B58150","#DB864E","#AE8A79","#C26E60","#956C58","#946037","#C05131","#7C4D3A","#52463F","#487A7B","#507F70","#009F4D","#6BCABA","#CDA788","#D9B48F","#FDAA63","#CBA052"],
+    description: "Your warmth is gentle and muted — warm taupes, dusty golds, terracotta, soft jade, and muted earth tones blend with graceful, understated richness.",
+  },
+  "Warm Autumn": {
+    group: "Autumn", badge: "🍂",
+    palette: ["#FFCD00","#B4A91F","#B89D18","#A09958","#8F993E","#5E7E29","#7A7256","#A07400","#A6631B","#946037","#9D4815","#7C4D3A","#9A3324","#5C462B","#C4622D","#EC5037","#EF7200","#F68D2E","#D69A2D","#6BCABA","#00BFB3","#009F4D","#00778B","#046A38","#205C40"],
+    description: "Rich, golden, and earthy — golden yellows, warm rusts, bronze, olive greens, and spice tones bring out your warm autumn glow to perfection.",
+  },
+  "Deep Autumn": {
+    group: "Autumn", badge: "🍂",
+    palette: ["#C4D600","#DAAA00","#FF8200","#C4622D","#BE4D00","#EC5037","#7C4D3A","#9A3324","#63513D","#5C462B","#5D6439","#67823A","#009F4D","#00A3AD","#0087AE","#007FA3","#007680","#005A70","#963CBD","#890C58","#643335","#7C2529","#5C068C","#A07400","#00594C"],
+    description: "Deep, intense, and earthy — rich oranges, deep rusts, hunter greens, dark teal, warm browns, and spice burgundy reveal the full intensity of your deep warm coloring.",
+  },
+  "Clear Winter": {
+    group: "Winter", badge: "❄️",
+    palette: ["#FEFEFE","#C8D8EB","#F395C7","#00A3E1","#0096CA","#0087AE","#0086D6","#0077C8","#0057B8","#004B87","#003DA5","#2D389B","#87189D","#A51890","#AA0061","#C6007E","#E00885","#E3006D","#E40046","#CE0037","#C724B1","#963CBD","#009775","#00594C","#131413"],
+    description: "Brilliantly cool and vivid — icy white, sky blue, vivid pink, cobalt, true blue, fuchsia, emerald, and pure black create your striking high-contrast palette.",
+  },
+  "Cool Winter": {
+    group: "Winter", badge: "❄️",
+    palette: ["#FEFEFE","#99D6EA","#F8E59A","#F395C7","#59CBE8","#9BB8D3","#00A3E1","#808286","#009775","#00B0B9","#0082BA","#0086D6","#0072CE","#0057B8","#004B87","#484A51","#84329B","#963CBD","#C724B1","#DA1884","#E3006D","#CE0037","#AA0061","#890C58","#131413"],
+    description: "Icy and cool with rosy depth — soft icy blues, cool pinks, deep plums, cobalt, midnight navy, and crisp whites define your true cool winter beauty.",
+  },
+  "Deep Winter": {
+    group: "Winter", badge: "❄️",
+    palette: ["#FEFEFE","#B8C9E1","#0096CA","#0086D6","#007FA3","#00617F","#0057B8","#004B87","#84329B","#963CBD","#C724B1","#DA1884","#E3006D","#CE0037","#AA0061","#991E68","#890C58","#5C068C","#009775","#009F4D","#00594C","#002D72","#001E62","#131413","#341902"],
+    description: "Dramatically deep and cool — deep navy, dark teal, rich purple, midnight blue, emerald, and stark white create your powerful, high-contrast winter intensity.",
+  },
+};
+
+// ── 12-season classifier ───────────────────────────────────────────────────────
 function getColorSeason(undertone: string, hex: string): {
   season: "Spring" | "Summer" | "Autumn" | "Winter";
   subSeason: string;
   badge: string;
-  keyColors: string[];
+  palette: string[];
   description: string;
 } {
   const [r, g, b] = hexToRgb(hex);
-  const lum = 0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255);
+  const lum  = 0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255);
   const [, sat] = rgbToHsl(r, g, b);
-  const isLight = lum > 0.42;
-  const isDeep  = lum < 0.22;
-  const isBright = sat > 0.38;
+
+  const isLight  = lum > 0.46;
+  const isDeep   = lum < 0.22;
+  const isBright = sat > 0.40;
+  const isMuted  = sat < 0.22;
+
+  let key: string;
 
   if (undertone === "warm") {
-    if (isLight) {
-      const sub = isBright ? "Bright Spring" : "Light Spring";
-      return {
-        season: "Spring", subSeason: sub, badge: "🌸",
-        keyColors: ["#FF7F5E", "#FFAD93", "#FFD700", "#7DBE66", "#4DC8CC", "#FC6C85"],
-        description: `Your ${sub} season radiates warmth and freshness — bright corals, warm peaches, golden yellows, and clear aquas light up your natural glow.`,
-      };
-    } else {
-      const sub = isDeep ? "Deep Autumn" : "True Autumn";
-      return {
-        season: "Autumn", subSeason: sub, badge: "🍂",
-        keyColors: ["#CF6432", "#808000", "#B87333", "#8B2252", "#FFBF00", "#8A9A5B"],
-        description: `Your ${sub} season celebrates rich warmth — rust, bronze, olive, amber, copper, and warm burgundy bring out your deep, golden-toned complexion.`,
-      };
-    }
+    if (isDeep)         key = "Deep Autumn";
+    else if (isMuted)   key = "Soft Autumn";
+    else if (isLight && isBright) key = "Clear Spring";
+    else if (isLight)   key = "Light Spring";
+    else if (isBright)  key = "Warm Spring";
+    else                key = "Warm Autumn";
   } else if (undertone === "cool") {
-    if (isLight) {
-      const sub = sat < 0.20 ? "Soft Summer" : "True Summer";
-      return {
-        season: "Summer", subSeason: sub, badge: "☁️",
-        keyColors: ["#E8A0A0", "#B39DB5", "#B0C4DE", "#7FC7B8", "#D08098", "#8898C0"],
-        description: `Your ${sub} season is softly cool and elegant — dusty roses, powder blues, soft lavenders, and muted teals harmonise with your cool, delicate complexion.`,
-      };
-    } else {
-      const sub = isBright ? "Bright Winter" : isDeep ? "Deep Winter" : "True Winter";
-      return {
-        season: "Winter", subSeason: sub, badge: "❄️",
-        keyColors: ["#D40000", "#0050B0", "#009050", "#580068", "#FF0068", "#CC0090"],
-        description: `Your ${sub} season commands bold contrast — true reds, cobalt blues, deep emeralds, royal purples, and vivid fuchsias amplify your striking cool beauty.`,
-      };
-    }
+    if (isDeep)         key = "Deep Winter";
+    else if (isBright)  key = "Clear Winter";
+    else if (isLight && isMuted)  key = "Light Summer";
+    else if (isLight)   key = "Cool Summer";
+    else if (isMuted)   key = "Soft Summer";
+    else                key = "Cool Winter";
   } else {
-    if (isLight && isBright) return {
-      season: "Spring", subSeason: "True Spring", badge: "🌸",
-      keyColors: ["#FF7F5E", "#FFAD93", "#7DBE66", "#4DC8CC", "#FC6C85", "#FFD700"],
-      description: "Your True Spring season brings warm clarity — bright corals, clear aquas, and golden yellows all shine on you.",
-    };
-    if (isLight) return {
-      season: "Summer", subSeason: "Soft Summer", badge: "☁️",
-      keyColors: ["#C9A0A0", "#B39DB5", "#7898A0", "#87A98A", "#A88090", "#9FA8DA"],
-      description: "Your Soft Summer season is muted and graceful — dusty roses, soft teals, and sage greens complement your balanced complexion.",
-    };
-    if (isBright) return {
-      season: "Winter", subSeason: "True Winter", badge: "❄️",
-      keyColors: ["#D40000", "#0050B0", "#009050", "#580068", "#000000", "#FFFFFF"],
-      description: "Your True Winter season is bold and high-contrast — pure whites, vivid reds, and cobalt blues work powerfully on your striking complexion.",
-    };
-    return {
-      season: "Autumn", subSeason: "Soft Autumn", badge: "🍂",
-      keyColors: ["#CF6432", "#9B89A6", "#87A98A", "#B8A89A", "#C8A96E", "#8A9A5B"],
-      description: "Your Soft Autumn season blends warmth and earthiness — muted rusts, warm taupes, dusty sages, and gentle golds create your natural harmony.",
-    };
+    // neutral — lean by luminance + saturation
+    if (isDeep && !isMuted)        key = "Deep Winter";
+    else if (isDeep)               key = "Deep Autumn";
+    else if (isLight && isBright)  key = "Clear Spring";
+    else if (isLight && isMuted)   key = "Light Summer";
+    else if (isLight)              key = "Light Spring";
+    else if (isBright)             key = "Warm Spring";
+    else if (isMuted)              key = "Soft Summer";
+    else                           key = "Soft Autumn";
   }
+
+  const s = SEASON_PALETTES[key];
+  return { season: s.group, subSeason: key, badge: s.badge, palette: s.palette, description: s.description };
 }
 
 // ── Pants colour coordination ─────────────────────────────────────────────────
@@ -1326,45 +1373,41 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
 
       {/* ── Seasonal colour analysis card ── */}
       <Card className="overflow-hidden">
+        {/* Season gradient bar */}
         <div
-          className="h-1.5 w-full"
+          className="h-2 w-full"
           style={{
-            background:
-              colorSeason.season === "Spring"
-                ? "linear-gradient(90deg,#FF7F5E,#FFAD93,#7DBE66,#4DC8CC)"
-                : colorSeason.season === "Summer"
-                ? "linear-gradient(90deg,#E8A0A0,#B39DB5,#B0C4DE,#7FC7B8)"
-                : colorSeason.season === "Autumn"
-                ? "linear-gradient(90deg,#CF6432,#B87333,#808000,#8A9A5B)"
-                : "linear-gradient(90deg,#D40000,#0050B0,#009050,#580068)",
+            background: `linear-gradient(90deg,${colorSeason.palette.slice(0, 10).join(",")})`,
           }}
         />
-        <div className="p-5">
-          <div className="flex items-start gap-4 flex-wrap sm:flex-nowrap">
+        <div className="p-5 space-y-4">
+          {/* Header */}
+          <div className="flex items-start gap-3">
+            <span className="text-2xl leading-none mt-0.5">{colorSeason.badge}</span>
             <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="text-xl">{colorSeason.badge}</span>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your Color Season</p>
-                  <h3 className="text-lg font-serif leading-tight">{colorSeason.subSeason}</h3>
-                </div>
-                <Badge className="ml-auto text-[10px] capitalize">{colorSeason.season}</Badge>
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your Color Season</p>
+                <Badge variant="outline" className="text-[10px] capitalize ml-auto">{colorSeason.season}</Badge>
               </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">{colorSeason.description}</p>
+              <h3 className="text-xl font-serif leading-tight mt-0.5">{colorSeason.subSeason}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed mt-1.5">{colorSeason.description}</p>
             </div>
-            <div className="flex-shrink-0">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Palette</p>
-              <div className="flex gap-1.5 flex-wrap max-w-[160px]">
-                {colorSeason.keyColors.map((hex) => (
-                  <div
-                    key={hex}
-                    title={hex}
-                    className="w-7 h-7 rounded-full border-2 border-white shadow-sm"
-                    style={{ backgroundColor: hex }}
-                  />
-                ))}
-              </div>
+          </div>
+          {/* Full 25-swatch palette — like colorwise.me */}
+          <div>
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Your Complete Season Palette</p>
+            <div className="flex flex-wrap gap-1.5">
+              {colorSeason.palette.map((hex, i) => (
+                <div
+                  key={`${hex}-${i}`}
+                  title={hex}
+                  className="w-8 h-8 rounded-md border border-white/60 shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                  style={{ backgroundColor: hex }}
+                  onClick={() => navigator.clipboard?.writeText(hex)}
+                />
+              ))}
             </div>
+            <p className="text-[10px] text-muted-foreground mt-1.5">Tap any swatch to copy its hex code</p>
           </div>
         </div>
       </Card>
