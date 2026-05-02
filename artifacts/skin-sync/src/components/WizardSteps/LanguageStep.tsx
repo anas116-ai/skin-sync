@@ -4,18 +4,19 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ALL_LANGUAGES } from "@/lib/languages";
-import { Check, ChevronDown, Search, Globe } from "lucide-react";
+import { Check, ChevronDown, Search, Globe, ArrowLeft } from "lucide-react";
 
 interface LanguageStepProps {
   onNext: () => void;
+  onBack: () => void;
 }
 
-export function LanguageStep({ onNext }: LanguageStepProps) {
+export function LanguageStep({ onNext, onBack }: LanguageStepProps) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
-  const selectedLang = ALL_LANGUAGES.find((l) => l.code === language) ?? ALL_LANGUAGES[24]; // default English
+  const selectedLang = ALL_LANGUAGES.find((l) => l.code === language) ?? ALL_LANGUAGES[24];
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -41,17 +42,34 @@ export function LanguageStep({ onNext }: LanguageStepProps) {
       exit={{ opacity: 0, y: -20 }}
       className="max-w-lg mx-auto w-full"
     >
+      {/* Back button */}
+      <motion.button
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+        onClick={onBack}
+        className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors"
+      >
+        <ArrowLeft size={14} /> Back
+      </motion.button>
+
       <div className="text-center mb-10">
-        <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
-          <Globe className="text-primary" size={26} />
-        </div>
-        <h2 className="text-3xl md:text-4xl font-serif text-foreground mb-3">{t.step_language}</h2>
+        <motion.div
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.1 }}
+          className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5"
+          style={{ background: "linear-gradient(135deg,rgba(124,58,237,0.15),rgba(99,102,241,0.15))", border: "1px solid rgba(124,58,237,0.25)" }}
+        >
+          <Globe className="text-violet-500" size={28} />
+        </motion.div>
+        <h2 className="text-3xl md:text-4xl font-serif text-foreground mb-2">{t.step_language}</h2>
         <p className="text-muted-foreground text-sm">Choose from 130+ world languages</p>
       </div>
 
       {/* Dropdown trigger */}
       <div className="relative mb-10">
-        <button
+        <motion.button
+          whileHover={{ borderColor: "rgba(124,58,237,0.5)" }}
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl border-2 border-primary/30 bg-card hover:border-primary/60 transition-all shadow-sm text-left"
@@ -64,17 +82,15 @@ export function LanguageStep({ onNext }: LanguageStepProps) {
             size={18}
             className={`text-muted-foreground flex-shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           />
-        </button>
+        </motion.button>
 
-        {/* Dropdown panel */}
         {open && (
           <motion.div
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
-            className="absolute z-50 top-full mt-2 left-0 right-0 bg-card border border-border rounded-2xl shadow-xl overflow-hidden"
+            className="absolute z-50 top-full mt-2 left-0 right-0 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden"
           >
-            {/* Search */}
             <div className="p-3 border-b border-border">
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -87,8 +103,6 @@ export function LanguageStep({ onNext }: LanguageStepProps) {
                 />
               </div>
             </div>
-
-            {/* Language list */}
             <div className="max-h-72 overflow-y-auto overscroll-contain">
               {filtered.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">No languages found</div>
@@ -106,9 +120,7 @@ export function LanguageStep({ onNext }: LanguageStepProps) {
                       <span className="text-base font-serif text-foreground flex-shrink-0">{lang.nativeName}</span>
                       <span className="text-xs text-muted-foreground truncate">{lang.name}</span>
                     </div>
-                    {language === lang.code && (
-                      <Check size={14} className="text-primary flex-shrink-0" />
-                    )}
+                    {language === lang.code && <Check size={14} className="text-primary flex-shrink-0" />}
                   </button>
                 ))
               )}
@@ -117,7 +129,10 @@ export function LanguageStep({ onNext }: LanguageStepProps) {
         )}
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-between">
+        <Button variant="outline" size="lg" onClick={onBack}>
+          {t.back_btn}
+        </Button>
         <Button
           size="lg"
           onClick={onNext}

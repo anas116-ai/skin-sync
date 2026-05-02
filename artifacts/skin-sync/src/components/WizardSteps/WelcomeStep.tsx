@@ -1,145 +1,244 @@
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Camera, Palette, Sparkles, Shirt, Star, ArrowLeft, Zap, Download } from "lucide-react";
+import { Camera, Palette, Sparkles, Shirt, Zap, Download, ArrowLeft, Check } from "lucide-react";
 import { Link } from "wouter";
 
 interface WelcomeStepProps {
   onNext: () => void;
 }
 
-const features = [
-  {
-    icon: <Camera size={22} />,
-    title: "Upload Your Photo",
-    desc: "Selfie or portrait — we detect your exact skin tone, undertone & face shape instantly",
-    color: "bg-amber-50 text-amber-700",
-  },
-  {
-    icon: <Sparkles size={22} />,
-    title: "Deep AI Analysis",
-    desc: "12-season color analysis system — 100% personalised to your unique complexion",
-    color: "bg-rose-50 text-rose-700",
-  },
-  {
-    icon: <Palette size={22} />,
-    title: "500+ Color Palette",
-    desc: "Best & worst clothing colors matched precisely to your seasonal color type",
-    color: "bg-violet-50 text-violet-700",
-  },
-  {
-    icon: <Shirt size={22} />,
-    title: "Live Color Try-On",
-    desc: "Try clothing, hair, lip & beard colors live on your actual photo",
-    color: "bg-sky-50 text-sky-700",
-  },
-  {
-    icon: <Zap size={22} />,
-    title: "Smart Outfit Pairing",
-    desc: "Select a shirt color and get instant matching pants & bottoms suggestions",
-    color: "bg-emerald-50 text-emerald-700",
-  },
-  {
-    icon: <Download size={22} />,
-    title: "Download Your Report",
-    desc: "Export your full color report as PDF, PNG or JPEG — high quality, forever yours",
-    color: "bg-orange-50 text-orange-700",
-  },
+const STEPS = [
+  { num: "01", title: "Upload your photo", desc: "A clear selfie — that's all it takes" },
+  { num: "02", title: "AI reads your skin",  desc: "Tone, undertone, face shape — detected instantly" },
+  { num: "03", title: "Get your palette",    desc: "500+ colors ranked best-to-worst for you" },
+  { num: "04", title: "Try it on live",      desc: "Clothing, hair, lip & beard color overlay" },
+];
+
+const FEATURES = [
+  { icon: Camera,  label: "12-Season Analysis" },
+  { icon: Palette, label: "500+ Color Palette" },
+  { icon: Shirt,   label: "Live Try-On Studio" },
+  { icon: Zap,     label: "Smart Outfit Pairs" },
+  { icon: Download,label: "PDF / PNG / JPEG" },
+  { icon: Sparkles,label: "130+ Languages" },
+];
+
+// Floating orbs for the galaxy background
+const ORBS = [
+  { hex: "#7C3AED", size: 400, x: 0,  y: 0,  dur: 14 },
+  { hex: "#4F46E5", size: 300, x: 70, y: 10, dur: 11 },
+  { hex: "#9333EA", size: 250, x: 85, y: 70, dur: 13 },
+  { hex: "#06B6D4", size: 200, x: 20, y: 80, dur: 10 },
+  { hex: "#EC4899", size: 180, x: 50, y: 50, dur: 15 },
 ];
 
 export function WelcomeStep({ onNext }: WelcomeStepProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -24 }}
-      transition={{ duration: 0.5 }}
-      className="flex flex-col items-center text-center max-w-3xl mx-auto w-full px-4 py-8 relative"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.4 }}
+      className="relative w-full min-h-[calc(100vh-8rem)] flex flex-col overflow-hidden rounded-3xl"
+      style={{ background: "linear-gradient(135deg,#0f0720 0%,#0d1340 40%,#0a0f2e 70%,#130824 100%)" }}
     >
+      {/* Galaxy orbs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
+        {ORBS.map((o, i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full"
+            style={{
+              width: o.size, height: o.size,
+              left: `${o.x}%`, top: `${o.y}%`,
+              background: `radial-gradient(circle, ${o.hex}50 0%, transparent 70%)`,
+              filter: "blur(70px)",
+            }}
+            animate={{ x: [0, 30, -15, 0], y: [0, -20, 15, 0] }}
+            transition={{ duration: o.dur, repeat: Infinity, ease: "easeInOut", delay: i * 0.8 }}
+          />
+        ))}
+        {/* Stars */}
+        {Array.from({ length: 40 }).map((_, i) => (
+          <motion.div
+            key={`s${i}`}
+            className="absolute rounded-full bg-white"
+            style={{ width: 1, height: 1, left: `${(i * 23 + 5) % 100}%`, top: `${(i * 17 + 3) % 100}%` }}
+            animate={{ opacity: [0.05, 0.6, 0.05] }}
+            transition={{ duration: 2 + (i % 3), repeat: Infinity, delay: i * 0.1 }}
+          />
+        ))}
+      </div>
+
       {/* Back to Home */}
       <motion.div
         initial={{ opacity: 0, x: -10 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.1 }}
-        className="absolute left-0 top-0"
+        transition={{ delay: 0.2 }}
+        className="relative z-10 p-6 pb-0"
       >
-        <Link href="/" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft size={15} /> Home
+        <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white/90 transition-colors">
+          <ArrowLeft size={14} /> Back to Home
         </Link>
       </motion.div>
 
-      {/* Badge */}
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.1 }}
-        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold tracking-widest uppercase mb-6 mt-6 sm:mt-0"
-      >
-        <Sparkles size={12} /> Deep AI · 12-Season Color Science
-      </motion.div>
+      {/* Main content — two column on large screens */}
+      <div className="relative z-10 flex-1 flex flex-col lg:flex-row items-center gap-10 px-6 py-8 max-w-6xl mx-auto w-full">
 
-      {/* Headline */}
-      <motion.h1
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="text-5xl md:text-6xl font-serif text-foreground leading-tight mb-4"
-      >
-        Wear Colors That<br />
-        <span className="text-primary">Light You Up.</span>
-      </motion.h1>
+        {/* ── LEFT: Hero text ── */}
+        <div className="flex-1 flex flex-col items-center lg:items-start text-center lg:text-left">
 
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.35 }}
-        className="text-muted-foreground text-lg mb-10 max-w-xl leading-relaxed"
-      >
-        One photo. Your complete personal color palette, season type, live try-on studio &amp; outfit pairing — powered by deep AI in under 30 seconds.
-      </motion.p>
-
-      {/* Feature grid */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.45 }}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full mb-10"
-      >
-        {features.map((f, i) => (
+          {/* Badge */}
           <motion.div
-            key={f.title}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 + i * 0.07 }}
-            className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border/60 text-left shadow-sm"
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.25 }}
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-violet-500/30 bg-violet-500/10 text-[11px] font-semibold tracking-[0.2em] uppercase text-violet-300 mb-6"
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${f.color}`}>
-              {f.icon}
-            </div>
-            <div>
-              <p className="font-semibold text-sm text-foreground mb-0.5">{f.title}</p>
-              <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-            </div>
+            <Sparkles size={10} /> Deep AI · Color Science
           </motion.div>
-        ))}
-      </motion.div>
 
-      {/* CTA */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.9 }}
-        className="flex flex-col items-center gap-3"
-      >
-        <Button
-          size="lg"
-          onClick={onNext}
-          className="px-10 py-6 text-base rounded-full shadow-lg hover:shadow-xl transition-shadow"
+          {/* Headline */}
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+            className="text-4xl sm:text-5xl md:text-6xl font-serif text-white leading-[1.05] mb-5"
+          >
+            Wear Colors That
+            <br />
+            <span
+              style={{
+                background: "linear-gradient(90deg,#a78bfa,#818cf8,#c084fc,#f472b6)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
+            >
+              Light You Up.
+            </span>
+          </motion.h1>
+
+          {/* Caption */}
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.45 }}
+            className="text-white/50 text-base md:text-lg leading-relaxed mb-8 max-w-lg"
+          >
+            Your skin holds a secret palette. One selfie — AI unlocks your color season, 
+            perfect wardrobe colors &amp; live try-on studio in under 30 seconds.
+          </motion.p>
+
+          {/* Feature pills */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.55 }}
+            className="flex flex-wrap gap-2 mb-8 justify-center lg:justify-start"
+          >
+            {FEATURES.map((f) => {
+              const Icon = f.icon;
+              return (
+                <div
+                  key={f.label}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-white/70"
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)" }}
+                >
+                  <Icon size={11} className="text-violet-400" />
+                  {f.label}
+                </div>
+              );
+            })}
+          </motion.div>
+
+          {/* CTA */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.7, type: "spring", stiffness: 200 }}
+            className="flex flex-col items-center lg:items-start gap-2"
+          >
+            <motion.button
+              onClick={onNext}
+              whileHover={{ scale: 1.04, boxShadow: "0 0 40px rgba(139,92,246,0.5)" }}
+              whileTap={{ scale: 0.97 }}
+              className="px-10 py-4 rounded-full text-base font-semibold text-white relative overflow-hidden"
+              style={{ background: "linear-gradient(135deg,#7c3aed,#4f46e5,#6366f1)" }}
+              data-testid="button-next-welcome"
+            >
+              <motion.span
+                className="absolute inset-0 rounded-full"
+                style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}
+                animate={{ opacity: [0, 0.5, 0] }}
+                transition={{ duration: 2.5, repeat: Infinity }}
+              />
+              <span className="relative z-10">✦ Start My Color Analysis</span>
+            </motion.button>
+            <p className="text-white/30 text-xs">Free · No account needed · 30 seconds</p>
+          </motion.div>
+        </div>
+
+        {/* ── RIGHT: Step-by-step + feature list ── */}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ delay: 0.5, duration: 0.7 }}
+          className="flex-1 w-full max-w-sm"
         >
-          <Sparkles size={16} className="mr-2" />
-          Discover My Colors
-        </Button>
-        <p className="text-xs text-muted-foreground">Free · No signup · Takes ~30 seconds</p>
-      </motion.div>
+          {/* How it works */}
+          <div
+            className="rounded-2xl p-5 mb-4"
+            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", backdropFilter: "blur(16px)" }}
+          >
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/40 mb-4">How It Works</p>
+            <div className="space-y-4">
+              {STEPS.map((s, i) => (
+                <motion.div
+                  key={s.num}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.6 + i * 0.1 }}
+                  className="flex items-start gap-3"
+                >
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0 text-violet-300"
+                    style={{ background: "rgba(124,58,237,0.2)", border: "1px solid rgba(124,58,237,0.4)" }}
+                  >
+                    {s.num}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-white/85">{s.title}</p>
+                    <p className="text-[12px] text-white/40">{s.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Trust bar */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 1.0 }}
+            className="grid grid-cols-3 gap-2"
+          >
+            {[
+              { val: "500+", sub: "Colors" },
+              { val: "12",   sub: "Seasons" },
+              { val: "130+", sub: "Languages" },
+            ].map((s) => (
+              <div
+                key={s.sub}
+                className="rounded-xl p-3 text-center"
+                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
+              >
+                <p className="text-xl font-bold text-white">{s.val}</p>
+                <p className="text-[10px] text-white/40 uppercase tracking-wider">{s.sub}</p>
+              </div>
+            ))}
+          </motion.div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }
