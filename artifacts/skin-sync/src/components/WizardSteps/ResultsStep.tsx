@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import {
   Download, Save, RefreshCw, ShoppingBag, Scissors,
   Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp,
-  SlidersHorizontal, ImageDown, Shirt,
+  SlidersHorizontal, ImageDown, Shirt, FileImage, FileText, FileType,
 } from "lucide-react";
 import type { SkinAnalysisResult, ColorRecommendation, StyleRecommendation } from "@workspace/api-client-react";
 import { useCreateSkinSession } from "@workspace/api-client-react";
@@ -745,49 +745,124 @@ function getColorSeason(undertone: string, hex: string): {
   return { season: s.group, subSeason: key, badge: s.badge, palette: s.palette, description: s.description };
 }
 
-// ── Pants colour coordination ─────────────────────────────────────────────────
+// ── Smart pants coordination — hue-based, 6 unique suggestions per shirt ─────
 function computePantsColors(
   shirtHex: string,
   undertone: "warm" | "cool" | "neutral"
 ): Array<{ hex: string; name: string; description: string }> {
   const [r, g, b] = hexToRgb(shirtHex);
-  const [h, s] = rgbToHsl(r, g, b);
+  const [h] = rgbToHsl(r, g, b);
+  const hDeg = Math.round(h * 360);
 
-  // 1. Complementary: opposite hue, desaturated, dark
-  const compH = (h + 0.5) % 1;
-  const [cr, cg, cb] = hslToRgb(compH, Math.min(s * 0.45, 0.28), 0.20);
+  // Hue buckets → curated matching pants
+  type PantsSuggestion = { hex: string; name: string; description: string };
+  let suggestions: PantsSuggestion[];
 
-  // 2. Neutral based on undertone
-  const neutral =
-    undertone === "warm"
-      ? { hex: "#3D2B1F", name: "Warm Chocolate Brown" }
-      : undertone === "cool"
-      ? { hex: "#1F2D3D", name: "Classic Navy Blue" }
-      : { hex: "#2E2E2E", name: "Charcoal Grey" };
+  if (hDeg >= 330 || hDeg < 20) {
+    // Red / deep pink shirts
+    suggestions = [
+      { hex: "#1F2D3D", name: "Deep Navy",       description: "Classic contrast — navy is red's perfect partner" },
+      { hex: "#F5F0E8", name: "Cream / Ivory",   description: "Soft, feminine pairing — brightens the red" },
+      { hex: "#2E2E2E", name: "Charcoal Grey",   description: "Sophisticated, urban combination" },
+      { hex: "#4A3728", name: "Dark Chocolate",  description: "Warm earthy depth for a rich autumn look" },
+      { hex: "#8B7355", name: "Khaki Tan",       description: "Relaxed, military-casual style" },
+      { hex: "#191970", name: "Midnight Blue",   description: "Bold jewel-tone pairing for evening" },
+    ];
+  } else if (hDeg >= 20 && hDeg < 45) {
+    // Orange / burnt orange shirts
+    suggestions = [
+      { hex: "#1F2D3D", name: "Deep Navy",       description: "Cool navy anchors the warm orange perfectly" },
+      { hex: "#2E2E2E", name: "Charcoal",        description: "Urban & grounded — lets the orange pop" },
+      { hex: "#4A3728", name: "Dark Brown",      description: "Earthy autumn harmony" },
+      { hex: "#F5F5DC", name: "Cream / Beige",  description: "Fresh, warm pairing for casual days" },
+      { hex: "#036B52", name: "Forest Green",   description: "Nature-inspired contrast — unexpected & stylish" },
+      { hex: "#5C4827", name: "Warm Chocolate", description: "Rich warm tonal look" },
+    ];
+  } else if (hDeg >= 45 && hDeg < 75) {
+    // Yellow / golden shirts
+    suggestions = [
+      { hex: "#1A1A1A", name: "Black",           description: "High-fashion contrast — yellow on black is iconic" },
+      { hex: "#1F2D3D", name: "Deep Navy",       description: "Classic nautical-inspired pairing" },
+      { hex: "#2E2E2E", name: "Charcoal Grey",   description: "Modern, editorial combination" },
+      { hex: "#3D2B1F", name: "Warm Brown",      description: "Natural, earthy harmony" },
+      { hex: "#4A5568", name: "Slate Grey",      description: "Understated cool base for a bright top" },
+      { hex: "#036B52", name: "Olive Green",     description: "Analogous warm palette — effortlessly stylish" },
+    ];
+  } else if (hDeg >= 75 && hDeg < 150) {
+    // Green family shirts
+    suggestions = [
+      { hex: "#3D2B1F", name: "Rich Brown",      description: "Natural earthy pairing — green on brown is iconic" },
+      { hex: "#8B7355", name: "Camel / Tan",     description: "Safari-inspired warmth — always elegant" },
+      { hex: "#1F2D3D", name: "Navy Blue",       description: "Complementary contrast — nautical & fresh" },
+      { hex: "#F5F0E8", name: "Cream White",     description: "Clean, airy combination" },
+      { hex: "#4A3728", name: "Dark Chocolate",  description: "Deep earthy balance" },
+      { hex: "#2E2E2E", name: "Charcoal",        description: "Sophisticated neutral anchor" },
+    ];
+  } else if (hDeg >= 150 && hDeg < 200) {
+    // Teal / turquoise shirts
+    suggestions = [
+      { hex: "#F5F0E8", name: "Cream / White",   description: "Crisp, fresh contrast with teal" },
+      { hex: "#3D2B1F", name: "Warm Brown",      description: "Earthy contrast brings warmth" },
+      { hex: "#9B8B6F", name: "Warm Khaki",      description: "Relaxed, beach-inspired style" },
+      { hex: "#2E2E2E", name: "Charcoal",        description: "Urban sophistication" },
+      { hex: "#1A1A1A", name: "Black",           description: "Bold, high-contrast statement" },
+      { hex: "#8B7355", name: "Sandy Tan",       description: "Tropical, effortless combination" },
+    ];
+  } else if (hDeg >= 200 && hDeg < 265) {
+    // Blue family shirts
+    suggestions = [
+      { hex: "#F5F0E8", name: "Cream / Beige",  description: "Timeless blue-and-beige pairing" },
+      { hex: "#8B7355", name: "Khaki Tan",       description: "Preppy, polished look" },
+      { hex: "#2E2E2E", name: "Charcoal Grey",   description: "Monochromatic sleek combination" },
+      { hex: "#3D2B1F", name: "Brown",           description: "Warm richness against cool blue" },
+      { hex: "#F5F5DC", name: "Light Linen",     description: "Casual summer-ready style" },
+      { hex: "#1A1A1A", name: "Black",           description: "Classic blue and black — forever stylish" },
+    ];
+  } else if (hDeg >= 265 && hDeg < 300) {
+    // Purple / violet shirts
+    suggestions = [
+      { hex: "#1F2D3D", name: "Deep Navy",       description: "Cool-toned elegance — navy meets purple" },
+      { hex: "#2E2E2E", name: "Charcoal Grey",   description: "Sophisticated, muted base" },
+      { hex: "#1A1A1A", name: "Black",           description: "Dramatic, fashion-forward pairing" },
+      { hex: "#F5F5DC", name: "Cream / Ivory",  description: "Soft romantic combination" },
+      { hex: "#4A5568", name: "Cool Slate",      description: "Tonal cool harmony" },
+      { hex: "#8B7355", name: "Warm Tan",        description: "Grounded earthy contrast" },
+    ];
+  } else {
+    // Pink / magenta / fuchsia shirts
+    suggestions = [
+      { hex: "#1F2D3D", name: "Deep Navy",       description: "Cooling navy anchors vibrant pink" },
+      { hex: "#2E2E2E", name: "Charcoal Grey",   description: "Neutral grounding for bold pinks" },
+      { hex: "#F5F5DC", name: "Cream / White",   description: "Soft, feminine pairing" },
+      { hex: "#1A1A1A", name: "Black",           description: "Graphic, high-contrast statement" },
+      { hex: "#4A5568", name: "Cool Slate",      description: "Muted tonal cool pairing" },
+      { hex: "#8B7355", name: "Warm Tan",        description: "Unexpected warmth against cool pink" },
+    ];
+  }
 
-  // 3. Earth / tonal
-  const earth =
-    undertone === "warm"
-      ? { hex: "#7B6043", name: "Camel Tan" }
-      : undertone === "cool"
-      ? { hex: "#4A5568", name: "Cool Slate" }
-      : { hex: "#4B5563", name: "Warm Stone Grey" };
+  // If shirt is very dark/neutral (low sat), swap in undertone-specific neutrals
+  const [, sat, lum] = rgbToHsl(r, g, b);
+  if (sat < 0.15 || lum < 0.18) {
+    return undertone === "warm"
+      ? [
+          { hex: "#8B7355", name: "Camel Tan",       description: "Warm complementary neutral" },
+          { hex: "#3D2B1F", name: "Chocolate Brown",  description: "Tonal rich warmth" },
+          { hex: "#F5F0E8", name: "Cream",            description: "Bright contrast for dark tops" },
+          { hex: "#4A3728", name: "Warm Saddle Brown",description: "Earthy depth" },
+          { hex: "#036B52", name: "Forest Green",     description: "Fresh organic accent" },
+          { hex: "#FFCD00", name: "Warm Gold",        description: "Pop of seasonal colour" },
+        ]
+      : [
+          { hex: "#1F2D3D", name: "Deep Navy",        description: "Timeless cool pairing" },
+          { hex: "#4A5568", name: "Slate Grey",       description: "Sophisticated tonal base" },
+          { hex: "#FEFEFE", name: "Pure White",       description: "Crisp, clean contrast" },
+          { hex: "#002D72", name: "Midnight Navy",    description: "Formal, polished look" },
+          { hex: "#F395C7", name: "Rose Pink",        description: "Unexpected soft pop" },
+          { hex: "#009775", name: "Emerald Teal",     description: "Fresh, bold accent" },
+        ];
+  }
 
-  return [
-    {
-      hex: rgbToHex(cr, cg, cb),
-      name: "Complementary Tone",
-      description: "Opposite hue — creates perfect visual balance with your top",
-    },
-    {
-      ...neutral,
-      description: "A timeless neutral that pairs with almost any colour",
-    },
-    {
-      ...earth,
-      description: "Grounded earth tone for a sophisticated, put-together look",
-    },
-  ];
+  return suggestions;
 }
 
 // ── Unified try-on section (clothing + hair + beard) ─────────────────────────
@@ -1109,7 +1184,7 @@ function PantsCoordinator({
         Wearing <span className="font-semibold" style={{ color: selectedColor.hex }}>{selectedColor.name}</span> on top? 
         These pants/bottoms create a perfect outfit combination.
       </p>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {pants.map((p) => (
           <div key={p.hex} className="text-center">
             <div
@@ -1241,6 +1316,8 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
   const { t, language } = useLanguage();
   const { toast } = useToast();
   const [selectedColor, setSelectedColor] = useState<ColorRecommendation | null>(null);
+  const [dlLoading, setDlLoading] = useState<"" | "png" | "jpeg" | "pdf">("");
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const createSession = useCreateSkinSession();
 
@@ -1252,6 +1329,51 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
         onError: () => toast({ title: "Error", description: t.error_generic, variant: "destructive" }),
       }
     );
+  };
+
+  const handleDownloadImage = async (format: "png" | "jpeg") => {
+    if (!resultsRef.current) return;
+    setDlLoading(format);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(resultsRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#fdf8f3",
+        logging: false,
+      });
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL(format === "jpeg" ? "image/jpeg" : "image/png", 0.96);
+      a.download = `skin-sync-report.${format}`;
+      a.click();
+    } catch {
+      toast({ title: "Export failed", description: "Could not capture the page. Try again.", variant: "destructive" });
+    } finally {
+      setDlLoading("");
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!resultsRef.current) return;
+    setDlLoading("pdf");
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const { default: jsPDF } = await import("jspdf");
+      const canvas = await html2canvas(resultsRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#fdf8f3",
+        logging: false,
+      });
+      const imgData = canvas.toDataURL("image/jpeg", 0.92);
+      const pdf = new jsPDF({ orientation: "portrait", unit: "px", format: [canvas.width / 2, canvas.height / 2] });
+      pdf.addImage(imgData, "JPEG", 0, 0, canvas.width / 2, canvas.height / 2);
+      pdf.save("skin-sync-report.pdf");
+    } catch {
+      toast({ title: "PDF export failed", description: "Could not generate PDF. Try again.", variant: "destructive" });
+    } finally {
+      setDlLoading("");
+    }
   };
 
   const handleDownload = () => {
@@ -1331,6 +1453,7 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
 
   return (
     <motion.div
+      ref={resultsRef}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="max-w-5xl mx-auto w-full space-y-8"
@@ -1361,11 +1484,23 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
                 ? <><RefreshCw className="mr-1.5 animate-spin" size={13} />{t.saving}</>
                 : <><Save className="mr-1.5" size={13} />{t.save_session}</>}
             </Button>
-            <Button variant="outline" size="sm" onClick={handleDownload} className="w-full sm:w-auto">
-              <Download className="mr-1.5" size={13} />{t.download_report}
-            </Button>
-            <Button variant="ghost" size="sm" className="w-full sm:w-auto text-muted-foreground" onClick={onReset}>
-              Start Over
+            {/* ── Multi-format download buttons ── */}
+            <div className="flex gap-1.5 flex-wrap sm:flex-nowrap justify-end">
+              <Button variant="outline" size="sm" onClick={() => handleDownloadPDF()} disabled={dlLoading !== ""} className="gap-1 text-xs flex-1 sm:flex-none">
+                {dlLoading === "pdf" ? <RefreshCw size={12} className="animate-spin" /> : <FileText size={12} />} PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleDownloadImage("png")} disabled={dlLoading !== ""} className="gap-1 text-xs flex-1 sm:flex-none">
+                {dlLoading === "png" ? <RefreshCw size={12} className="animate-spin" /> : <FileImage size={12} />} PNG
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => handleDownloadImage("jpeg")} disabled={dlLoading !== ""} className="gap-1 text-xs flex-1 sm:flex-none">
+                {dlLoading === "jpeg" ? <RefreshCw size={12} className="animate-spin" /> : <FileType size={12} />} JPEG
+              </Button>
+              <Button variant="outline" size="sm" onClick={handleDownload} className="gap-1 text-xs flex-1 sm:flex-none">
+                <Download size={12} /> HTML
+              </Button>
+            </div>
+            <Button variant="ghost" size="sm" className="w-full sm:w-auto text-muted-foreground text-xs" onClick={onReset}>
+              ← Start Over
             </Button>
           </div>
         </div>
