@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Download, Save, RefreshCw, ShoppingBag, Scissors,
-  Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp
+  Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp,
+  SlidersHorizontal, ChevronsLeftRight, ImageDown
 } from "lucide-react";
 import type { SkinAnalysisResult, ColorRecommendation, StyleRecommendation } from "@workspace/api-client-react";
 import { useCreateSkinSession } from "@workspace/api-client-react";
@@ -256,10 +257,35 @@ function getSegmenter(): Promise<ImageSegmenter> {
   return _segmenterPromise;
 }
 
+// ── Bilinear mask sampling for smooth clothing edges ─────────────────────────
+function sampleMaskBilinear(
+  mask: Float32Array, mw: number, mh: number,
+  u: number, v: number  // normalised 0-1
+): number {
+  const x  = Math.max(0, Math.min(mw - 1, u * (mw - 1)));
+  const y  = Math.max(0, Math.min(mh - 1, v * (mh - 1)));
+  const x0 = Math.floor(x), x1 = Math.min(x0 + 1, mw - 1);
+  const y0 = Math.floor(y), y1 = Math.min(y0 + 1, mh - 1);
+  const fx = x - x0, fy = y - y0;
+  return (
+    mask[y0 * mw + x0] * (1 - fx) * (1 - fy) +
+    mask[y0 * mw + x1] *      fx  * (1 - fy) +
+    mask[y1 * mw + x0] * (1 - fx) *      fy  +
+    mask[y1 * mw + x1] *      fx  *      fy
+  );
+}
+
+// Smooth-step so edges feather gracefully instead of hard-cutting
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
  * Colour-recolour using the AI clothes-confidence mask.
- * Each pixel's blend = clothesConf (0-1 from the model).
- * Keeps the original lightness; applies target hue + saturation.
+ *  • Bilinear interpolation → sub-pixel smooth edges
+ *  • Smooth-step feathering → gradual blend at clothing boundary
+ *  • intensity 0-1 → user-controlled overlay strength
  */
 function applySegmentedColour(
   ctx: CanvasRenderingContext2D,
@@ -269,34 +295,38 @@ function applySegmentedColour(
   height: number,
   clothesMask: Float32Array,
   maskWidth: number,
-  maskHeight: number
+  maskHeight: number,
+  intensity = 1.0
 ) {
   ctx.drawImage(img, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
 
   const [tr, tg, tb] = hexToRgb(targetHex);
-  const [th, ts] = rgbToHsl(tr, tg, tb);
-
-  const scaleX = maskWidth  / width;
-  const scaleY = maskHeight / height;
+  const [th, ts]     = rgbToHsl(tr, tg, tb);
 
   for (let py = 0; py < height; py++) {
-    const my = Math.min(maskHeight - 1, Math.round(py * scaleY));
+    const v = py / (height - 1);
     for (let px = 0; px < width; px++) {
-      const mx = Math.min(maskWidth  - 1, Math.round(px * scaleX));
-      const conf = clothesMask[my * maskWidth + mx];
-      if (conf < 0.25) continue;                     // not clothing — skip
+      const u    = px / (width - 1);
+      // Bilinear sample → smoother than nearest-neighbour
+      const conf = sampleMaskBilinear(clothesMask, maskWidth, maskHeight, u, v);
+      if (conf < 0.15) continue;
+
+      // Feather the edge: smooth ramp 0.15→0.45 instead of hard cut
+      const feathered = smoothstep(0.15, 0.45, conf);
+      const blend     = feathered * intensity;
+      if (blend < 0.01) continue;
 
       const i = (py * width + px) * 4;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const [, , pixLit] = rgbToHsl(r, g, b);
 
-      const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.3);
+      // Preserve original texture/shading via lightness
+      const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.2);
       const newSat    = Math.min(1, ts * litFactor);
       const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
 
-      const blend = Math.min(1, conf * 1.2);         // slight boost for crisp edges
       data[i]     = Math.round(r + (nr - r) * blend);
       data[i + 1] = Math.round(g + (ng - g) * blend);
       data[i + 2] = Math.round(b + (nb - b) * blend);
@@ -306,20 +336,36 @@ function applySegmentedColour(
   ctx.putImageData(imageData, 0, 0);
 }
 
-// ── Try-on canvas component ───────────────────────────────────────────────────
+// ── Try-on panel: before/after slider + intensity + download ─────────────────
 type SegMask = { data: Float32Array; w: number; h: number };
 
-function TryOnCanvas({ photoBase64, selectedColor }: { photoBase64: string; selectedColor: ColorRecommendation | null }) {
-  const canvasRef  = useRef<HTMLCanvasElement>(null);
-  const imgRef     = useRef<HTMLImageElement | null>(null);
-  const maskRef    = useRef<SegMask | null>(null);
+const CANVAS_W = 400;
+const CANVAS_H = 533;
+
+function TryOnPanel({
+  photoBase64,
+  selectedColor,
+}: {
+  photoBase64: string;
+  selectedColor: ColorRecommendation | null;
+}) {
+  const origCanvasRef   = useRef<HTMLCanvasElement>(null);
+  const tintedCanvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef          = useRef<HTMLImageElement | null>(null);
+  const maskRef         = useRef<SegMask | null>(null);
+  const containerRef    = useRef<HTMLDivElement>(null);
 
   const [imgLoaded,  setImgLoaded]  = useState(false);
   const [segLoading, setSegLoading] = useState(false);
-  const [segReady,   setSegReady]   = useState(false);   // AI mask ready
-  const [segFailed,  setSegFailed]  = useState(false);   // fell back to heuristic
+  const [segReady,   setSegReady]   = useState(false);
+  const [segFailed,  setSegFailed]  = useState(false);
 
-  // ── Load image + run AI segmentation ─────────────────────────────────────
+  const [sliderPct,  setSliderPct]  = useState(50);   // before/after divider 0-100
+  const [intensity,  setIntensity]  = useState(85);   // colour strength 0-100
+
+  const isDragging = useRef(false);
+
+  // ── Load image + AI segmentation ─────────────────────────────────────────
   useEffect(() => {
     maskRef.current = null;
     setImgLoaded(false);
@@ -332,77 +378,210 @@ function TryOnCanvas({ photoBase64, selectedColor }: { photoBase64: string; sele
       imgRef.current = img;
       setImgLoaded(true);
       setSegLoading(true);
-
       try {
         const segmenter = await getSegmenter();
-        // `segment` is synchronous once the model is loaded
         const result: ImageSegmenterResult = segmenter.segment(img);
-
-        // Channel 4 = clothes
-        const clothesChan = result.confidenceMasks?.[4];
-        if (clothesChan) {
-          const rawData = clothesChan.getAsFloat32Array();
+        const chan = result.confidenceMasks?.[4];   // 4 = clothes
+        if (chan) {
           maskRef.current = {
-            data: rawData.slice(), // copy before .close()
-            w: clothesChan.width,
-            h: clothesChan.height,
+            data: chan.getAsFloat32Array().slice(),
+            w: chan.width,
+            h: chan.height,
           };
         }
         result.close();
         setSegReady(true);
       } catch {
         setSegFailed(true);
-        setSegReady(true);  // trigger re-render with heuristic fallback
+        setSegReady(true);
       } finally {
         setSegLoading(false);
       }
     };
-    img.onerror = () => {
-      setSegFailed(true);
-      setSegReady(true);
-    };
+    img.onerror = () => { setSegFailed(true); setSegReady(true); };
     img.src = `data:image/jpeg;base64,${photoBase64}`;
   }, [photoBase64]);
 
-  // ── Render photo / apply colour ────────────────────────────────────────────
+  // ── Draw original canvas (always just the photo) ──────────────────────────
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const canvas = origCanvasRef.current;
     const img    = imgRef.current;
     if (!canvas || !img || !imgLoaded) return;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+  }, [imgLoaded]);
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const W = canvas.width, H = canvas.height;
+  // ── Draw tinted canvas ────────────────────────────────────────────────────
+  useEffect(() => {
+    const canvas = tintedCanvasRef.current;
+    const img    = imgRef.current;
+    if (!canvas || !img || !imgLoaded) return;
+    const ctx = canvas.getContext("2d")!;
 
     if (!selectedColor) {
-      ctx.drawImage(img, 0, 0, W, H);
+      ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
       return;
     }
 
     const mask = maskRef.current;
     if (mask && !segFailed) {
-      applySegmentedColour(ctx, img, selectedColor.hex, W, H, mask.data, mask.w, mask.h);
+      applySegmentedColour(
+        ctx, img, selectedColor.hex,
+        CANVAS_W, CANVAS_H,
+        mask.data, mask.w, mask.h,
+        intensity / 100
+      );
     } else {
-      // Heuristic fallback (no AI mask available yet or failed)
-      applySmartColour(ctx, img, selectedColor.hex, W, H);
+      applySmartColour(ctx, img, selectedColor.hex, CANVAS_W, CANVAS_H);
     }
-  }, [imgLoaded, selectedColor, segReady, segFailed]);
+  }, [imgLoaded, selectedColor, segReady, segFailed, intensity]);
+
+  // ── Before/after drag handlers ────────────────────────────────────────────
+  const updateSlider = useCallback((clientX: number) => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    setSliderPct(pct);
+  }, []);
+
+  const onMouseDown = (e: React.MouseEvent) => { isDragging.current = true; updateSlider(e.clientX); };
+  const onMouseMove = useCallback((e: MouseEvent) => { if (isDragging.current) updateSlider(e.clientX); }, [updateSlider]);
+  const onMouseUp   = useCallback(() => { isDragging.current = false; }, []);
+  const onTouchMove = useCallback((e: TouchEvent) => {
+    if (isDragging.current) updateSlider(e.touches[0].clientX);
+  }, [updateSlider]);
+
+  useEffect(() => {
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup",   onMouseUp);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend",  onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup",   onMouseUp);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend",  onMouseUp);
+    };
+  }, [onMouseMove, onMouseUp, onTouchMove]);
+
+  // ── Download recolored photo ──────────────────────────────────────────────
+  const handleDownloadPhoto = useCallback(() => {
+    const canvas = tintedCanvasRef.current;
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "skin-sync-tryon.png";
+    a.click();
+  }, []);
+
+  const showSlider = !!selectedColor;
 
   return (
-    <div className="relative w-full h-full">
-      <canvas
-        ref={canvasRef}
-        width={400}
-        height={533}
-        className="w-full h-full object-cover"
-        style={{ display: "block" }}
-      />
-      {segLoading && (
-        <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
-          <span className="text-xs bg-black/50 text-white px-2 py-1 rounded-full">
-            Detecting clothing…
-          </span>
+    <div className="space-y-3">
+      {/* Canvas comparison area */}
+      <div
+        ref={containerRef}
+        className="relative overflow-hidden rounded-xl bg-black select-none"
+        style={{ aspectRatio: `${CANVAS_W}/${CANVAS_H}`, cursor: showSlider ? "col-resize" : "default" }}
+        onMouseDown={showSlider ? onMouseDown : undefined}
+        onTouchStart={showSlider ? (e) => { isDragging.current = true; updateSlider(e.touches[0].clientX); } : undefined}
+      >
+        {/* Original (behind) */}
+        <canvas
+          ref={origCanvasRef}
+          width={CANVAS_W}
+          height={CANVAS_H}
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+
+        {/* Tinted (clipped to right of slider) */}
+        <canvas
+          ref={tintedCanvasRef}
+          width={CANVAS_W}
+          height={CANVAS_H}
+          className="absolute inset-0 w-full h-full object-cover"
+          style={showSlider
+            ? { clipPath: `inset(0 0 0 ${sliderPct}%)` }
+            : {}
+          }
+        />
+
+        {/* Slider divider */}
+        {showSlider && (
+          <div
+            className="absolute inset-y-0 flex flex-col items-center justify-center pointer-events-none"
+            style={{ left: `${sliderPct}%`, transform: "translateX(-50%)" }}
+          >
+            <div className="w-0.5 h-full bg-white/80 shadow-[0_0_4px_rgba(0,0,0,0.6)]" />
+            <div className="absolute top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center">
+              <ChevronsLeftRight size={14} className="text-gray-700" />
+            </div>
+          </div>
+        )}
+
+        {/* Before / After labels */}
+        {showSlider && (
+          <>
+            <span className="absolute top-3 left-3 text-[10px] font-semibold uppercase tracking-widest bg-black/50 text-white px-2 py-0.5 rounded-full pointer-events-none">
+              Before
+            </span>
+            <span className="absolute top-3 right-3 text-[10px] font-semibold uppercase tracking-widest bg-black/50 text-white px-2 py-0.5 rounded-full pointer-events-none">
+              After
+            </span>
+          </>
+        )}
+
+        {/* AI detecting badge */}
+        {segLoading && (
+          <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
+            <span className="text-xs bg-black/60 text-white px-3 py-1 rounded-full flex items-center gap-1.5 animate-pulse">
+              <RefreshCw size={10} className="animate-spin" /> Detecting clothing…
+            </span>
+          </div>
+        )}
+
+        {/* Colour label overlay */}
+        {selectedColor && !segLoading && (
+          <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+            <p className="text-[10px] uppercase tracking-widest mb-1 opacity-70">Live Try-On</p>
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded-full border border-white/40" style={{ backgroundColor: selectedColor.hex }} />
+              <p className="text-base font-serif">{selectedColor.name}</p>
+            </div>
+            <p className="text-[10px] font-mono opacity-60">{selectedColor.hex}</p>
+          </div>
+        )}
+
+        {!selectedColor && (
+          <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/60 to-transparent text-white pointer-events-none">
+            <p className="text-xs italic opacity-70 text-center">← Tap a colour to try it on</p>
+          </div>
+        )}
+      </div>
+
+      {/* Controls — only shown when a colour is active */}
+      {selectedColor && (
+        <div className="space-y-2 px-1">
+          {/* Intensity slider */}
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={13} className="text-muted-foreground flex-shrink-0" />
+            <span className="text-[11px] text-muted-foreground w-16">Intensity</span>
+            <input
+              type="range" min={20} max={100} value={intensity}
+              onChange={(e) => setIntensity(Number(e.target.value))}
+              className="flex-1 h-1.5 accent-primary rounded-full cursor-pointer"
+            />
+            <span className="text-[11px] text-muted-foreground w-7 text-right">{intensity}%</span>
+          </div>
+
+          {/* Download recolored photo */}
+          <Button
+            variant="outline" size="sm"
+            className="w-full text-xs gap-1.5"
+            onClick={handleDownloadPhoto}
+          >
+            <ImageDown size={13} /> Save try-on photo
+          </Button>
         </div>
       )}
     </div>
@@ -605,28 +784,8 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
             <p className="text-sm text-muted-foreground leading-relaxed">{result.description}</p>
           </Card>
 
-          {/* Smart Try-On Canvas */}
-          <Card className="overflow-hidden bg-black relative">
-            <div className="aspect-[3/4] relative">
-              <TryOnCanvas photoBase64={photoBase64} selectedColor={selectedColor} />
-
-              {/* Overlay label */}
-              <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
-                {selectedColor ? (
-                  <>
-                    <p className="text-[10px] uppercase tracking-widest mb-1 opacity-70">{t.live_try_on}</p>
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-full border border-white/40" style={{ backgroundColor: selectedColor.hex }} />
-                      <p className="text-base font-serif">{selectedColor.name}</p>
-                    </div>
-                    <p className="text-[10px] font-mono opacity-60">{selectedColor.hex}</p>
-                  </>
-                ) : (
-                  <p className="text-xs italic opacity-70">{t.try_on_desc}</p>
-                )}
-              </div>
-            </div>
-          </Card>
+          {/* Smart Try-On Panel */}
+          <TryOnPanel photoBase64={photoBase64} selectedColor={selectedColor} />
 
           {/* Action buttons */}
           <div className="flex flex-col gap-2">
