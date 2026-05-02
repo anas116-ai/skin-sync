@@ -14,6 +14,7 @@ export interface SkinSession {
   undertone: string;
   skinToneHex: string;
   skinToneName: string;
+  faceShape?: string | null;
   bestColors: ColorRecommendation[];
   avoidColors: ColorRecommendation[];
   description: string;

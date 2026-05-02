@@ -5,6 +5,7 @@
  * Skin Sync API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ShoppingLink } from "./shoppingLink";
 
 export interface ColorRecommendation {
   /** Hex color code */
@@ -15,4 +16,6 @@ export interface ColorRecommendation {
   score: number;
   /** Short explanation */
   reason: string;
+  /** Shopping search links for this color */
+  shoppingLinks: ShoppingLink[];
 }

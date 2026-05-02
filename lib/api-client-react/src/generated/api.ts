@@ -111,7 +111,7 @@ export function useHealthCheck<
 }
 
 /**
- * Accepts a base64 image, extracts skin tone, undertone, and returns color recommendations
+ * Accepts a base64 image, extracts skin tone, undertone, face shape, and returns color recommendations with gender-specific style advice
  * @summary Analyze skin tone from image
  */
 export const getAnalyzeSkinToneUrl = () => {

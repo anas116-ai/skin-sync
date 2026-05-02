@@ -2,11 +2,18 @@ import { pgTable, serial, text, jsonb, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
+export const shoppingLinkSchema = z.object({
+  platform: z.string(),
+  url: z.string(),
+  label: z.string(),
+});
+
 export const colorRecommendationSchema = z.object({
   hex: z.string(),
   name: z.string(),
   score: z.number(),
   reason: z.string(),
+  shoppingLinks: z.array(shoppingLinkSchema).default([]),
 });
 
 export type ColorRecommendation = z.infer<typeof colorRecommendationSchema>;
@@ -26,6 +33,7 @@ export const skinSessionsTable = pgTable("skin_sessions", {
   undertone: text("undertone").notNull(),
   skinToneHex: text("skin_tone_hex").notNull(),
   skinToneName: text("skin_tone_name").notNull(),
+  faceShape: text("face_shape"),
   bestColors: jsonb("best_colors").notNull().$type<ColorRecommendation[]>(),
   avoidColors: jsonb("avoid_colors").notNull().$type<ColorRecommendation[]>(),
   description: text("description").notNull(),

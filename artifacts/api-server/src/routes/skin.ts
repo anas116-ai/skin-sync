@@ -10,7 +10,7 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
 
-// ── Skin tone analysis using AI ─────────────────────────────────────────────
+// ── Color science helpers ─────────────────────────────────────────────────────
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "");
@@ -22,19 +22,16 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 function rgbToLab(r: number, g: number, b: number): [number, number, number] {
-  // sRGB to linear
   const lin = (c: number) => {
     c /= 255;
     return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   };
   const R = lin(r), G = lin(g), B = lin(b);
 
-  // linear RGB to XYZ (D65)
   const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
   const Y = R * 0.2126729 + G * 0.7151522 + B * 0.0721750;
   const Z = R * 0.0193339 + G * 0.1191920 + B * 0.9503041;
 
-  // XYZ to Lab
   const f = (t: number) =>
     t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
 
@@ -192,7 +189,7 @@ function getUndertoneFromHex(hex: string): "warm" | "cool" | "neutral" {
 }
 
 function getSkinToneName(hex: string, luminance: number): string {
-  const [r, g, b] = hexToRgb(hex);
+  const [r, , b] = hexToRgb(hex);
   const warmth = r - b;
 
   if (luminance > 0.75) return warmth > 10 ? "Fair Warm" : "Fair Cool";
@@ -217,7 +214,6 @@ function scoreColorForSkin(
   let score = 50;
   const reasons: string[] = [];
 
-  // Undertone harmony
   if (
     (undertone === "warm" && clothingUndertone === "warm") ||
     (undertone === "cool" && clothingUndertone === "cool")
@@ -232,7 +228,6 @@ function scoreColorForSkin(
     reasons.push("clashes with your undertone");
   }
 
-  // Contrast check — too close to skin = blending (bad)
   if (distance < 15) {
     score -= 20;
     reasons.push("too similar to skin tone");
@@ -244,7 +239,6 @@ function scoreColorForSkin(
     reasons.push("very high contrast");
   }
 
-  // Luminance contrast from skin
   const lumDiff = Math.abs(clothingLuminance - skinLuminance);
   if (lumDiff > 0.3 && lumDiff < 0.8) {
     score += 10;
@@ -254,14 +248,12 @@ function scoreColorForSkin(
     reasons.push("too little contrast");
   }
 
-  // Warm skin loves warm colors
   if (undertone === "warm") {
     const [cr, , cb] = hexToRgb(clothingHex);
     if (cr - cb > 30) score += 10;
     if (cr - cb < -10) score -= 10;
   }
 
-  // Cool skin loves blues/purples
   if (undertone === "cool") {
     const [cr, , cb] = hexToRgb(clothingHex);
     if (cb - cr > 20) score += 10;
@@ -280,6 +272,39 @@ function scoreColorForSkin(
   return { score, reason };
 }
 
+// ── Shopping links generator ──────────────────────────────────────────────────
+
+function buildShoppingLinks(colorName: string, gender: string | undefined) {
+  const genderTag = gender === "male" ? "mens" : gender === "female" ? "womens" : "";
+  const query = encodeURIComponent(`${colorName} ${genderTag} clothing`.trim());
+  const queryNykaa = encodeURIComponent(`${colorName} ${genderTag}`.trim());
+
+  return [
+    {
+      platform: "Amazon",
+      url: `https://www.amazon.in/s?k=${query}`,
+      label: `Shop ${colorName} on Amazon`,
+    },
+    {
+      platform: "Flipkart",
+      url: `https://www.flipkart.com/search?q=${query}`,
+      label: `Shop ${colorName} on Flipkart`,
+    },
+    {
+      platform: "Nykaa Fashion",
+      url: `https://nykaafashion.com/search?q=${queryNykaa}`,
+      label: `Shop ${colorName} on Nykaa`,
+    },
+    {
+      platform: "Ajio",
+      url: `https://www.ajio.com/search/?text=${query}`,
+      label: `Shop ${colorName} on Ajio`,
+    },
+  ];
+}
+
+// ── Skin tone analysis ────────────────────────────────────────────────────────
+
 router.post("/skin/analyze", async (req, res) => {
   const parsed = AnalyzeSkinToneBody.safeParse(req.body);
   if (!parsed.success) {
@@ -289,23 +314,60 @@ router.post("/skin/analyze", async (req, res) => {
 
   const { imageBase64, gender, language } = parsed.data;
 
-  try {
-    // Use OpenAI vision to analyze the image and extract skin tone
-    const prompt = `You are an expert color analyst and dermatologist. Analyze this person's visible skin tone from their photo.
+  const genderContext = gender === "male"
+    ? "The user is MALE. Provide: 3 hairstyle suggestions suited to their face shape, 3 beard/facial hair styles that complement their face shape and features, skincare tips for their skin tone."
+    : gender === "female"
+    ? "The user is FEMALE. Provide: 3 hairstyle suggestions suited to their face shape, 3 makeup tips (foundation shade guidance, blush placement, eye makeup), 2 lipstick shade recommendations with hex colors, 2 eyebrow shaping tips for their face shape, skincare tips."
+    : "Provide: 3 hairstyle suggestions suited to their face shape, skincare tips for their skin tone.";
 
-Return a JSON object with EXACTLY these fields:
+  const prompt = `You are a world-class AI color analyst, dermatologist, and personal stylist. You specialize in individualized analysis for people from ALL backgrounds worldwide — especially South Asian, Indian, Middle Eastern, African, East Asian, and global skin tones. Every person has a completely unique skin tone. Never assume a generic tone.
+
+TASK: Analyze this photo with TWO passes:
+PASS 1: Detect the skin tone, undertone, and face shape from visible skin areas (face, neck, hands — NOT makeup, hair, or clothing).
+PASS 2: Verify your analysis. Double-check the skin hex, undertone, and face shape. Correct if needed.
+
+GENDER CONTEXT: ${genderContext}
+
+Return a JSON object with EXACTLY this structure (no markdown, no extra text):
 {
-  "skinHex": "#RRGGBB",      // The average skin tone color as hex
+  "skinHex": "#RRGGBB",
   "undertone": "warm" | "cool" | "neutral",
-  "description": "Brief 1-2 sentence analysis of their skin tone"
+  "faceShape": "oval" | "round" | "square" | "heart" | "diamond" | "oblong",
+  "description": "2-3 sentences describing this person's unique skin tone, including region/heritage clues from the tone if visible, and what makes their complexion special",
+  "styleRecommendations": {
+    "hairstyles": [
+      { "title": "Style name", "description": "Why this suits their face shape and features", "category": "hairstyle" }
+    ],
+    "beardStyles": [
+      { "title": "Style name", "description": "Why this works for their face shape", "category": "beard" }
+    ],
+    "makeupTips": [
+      { "title": "Tip title", "description": "Specific advice for their skin tone/undertone", "category": "makeup" }
+    ],
+    "lipstickShades": [
+      { "title": "Shade name", "description": "Why this shade flatters their skin tone", "category": "lipstick" }
+    ],
+    "eyebrowTips": [
+      { "title": "Tip title", "description": "Eyebrow shaping advice for their face shape", "category": "eyebrow" }
+    ],
+    "skincareTips": [
+      { "title": "Tip title", "description": "Skincare routine advice for this skin tone and type", "category": "skincare" }
+    ]
+  }
 }
 
-Focus on: face skin, neck, hands — avoid makeup, hair, clothing. 
-Return ONLY valid JSON, no markdown.`;
+RULES:
+- skinHex must be the actual detected skin tone — be precise, not generic
+- For beardStyles: only include if user is male, otherwise return empty array []
+- For makeupTips, lipstickShades, eyebrowTips: only include if user is female, otherwise return empty array []
+- hairstyles and skincareTips apply to ALL genders
+- All descriptions must be specific to THIS person's detected features — not generic advice
+- Return ONLY valid JSON`;
 
+  try {
     const response = await openai.chat.completions.create({
       model: "gpt-5.2",
-      max_completion_tokens: 500,
+      max_completion_tokens: 1500,
       messages: [
         {
           role: "user",
@@ -314,7 +376,7 @@ Return ONLY valid JSON, no markdown.`;
               type: "image_url",
               image_url: {
                 url: `data:image/jpeg;base64,${imageBase64}`,
-                detail: "low",
+                detail: "high",
               },
             },
             { type: "text", text: prompt },
@@ -324,7 +386,20 @@ Return ONLY valid JSON, no markdown.`;
     });
 
     const raw = response.choices[0]?.message?.content ?? "{}";
-    let aiResult: { skinHex?: string; undertone?: string; description?: string };
+    let aiResult: {
+      skinHex?: string;
+      undertone?: string;
+      faceShape?: string;
+      description?: string;
+      styleRecommendations?: {
+        hairstyles?: Array<{ title: string; description: string; category: string }>;
+        beardStyles?: Array<{ title: string; description: string; category: string }>;
+        makeupTips?: Array<{ title: string; description: string; category: string }>;
+        lipstickShades?: Array<{ title: string; description: string; category: string }>;
+        eyebrowTips?: Array<{ title: string; description: string; category: string }>;
+        skincareTips?: Array<{ title: string; description: string; category: string }>;
+      };
+    };
 
     try {
       const cleaned = raw.replace(/```json|```/g, "").trim();
@@ -335,7 +410,9 @@ Return ONLY valid JSON, no markdown.`;
 
     const skinHex = aiResult.skinHex ?? "#C8956C";
     const undertone = (aiResult.undertone as "warm" | "cool" | "neutral") ?? "neutral";
-    const description = aiResult.description ?? "Natural skin tone with balanced undertones.";
+    const faceShape = (aiResult.faceShape as "oval" | "round" | "square" | "heart" | "diamond" | "oblong") ?? "oval";
+    const description = aiResult.description ?? "Natural skin tone with balanced undertones, uniquely suited to your heritage and features.";
+    const styleRecs = aiResult.styleRecommendations ?? {};
 
     const [r, g, b] = hexToRgb(skinHex);
     const luminance = 0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255);
@@ -344,22 +421,34 @@ Return ONLY valid JSON, no markdown.`;
     // Score all palette colors
     const scored = COLOR_PALETTE.map((color) => {
       const { score, reason } = scoreColorForSkin(color.hex, skinHex, undertone, luminance);
-      return { ...color, score, reason };
+      return {
+        ...color,
+        score,
+        reason,
+        shoppingLinks: buildShoppingLinks(color.name, gender),
+      };
     });
 
-    // Sort by score
     scored.sort((a, b) => b.score - a.score);
 
-    // Top 12 best, bottom 8 avoid
     const bestColors = scored.slice(0, 12).filter((c) => c.score >= 55);
     const avoidColors = scored.slice(-8).filter((c) => c.score <= 45);
 
     res.json({
       skinTone: { hex: skinHex, name: skinToneName, luminance },
+      faceShape,
       bestColors,
       avoidColors,
       undertone,
       description,
+      styleRecommendations: {
+        hairstyles: styleRecs.hairstyles ?? [],
+        beardStyles: styleRecs.beardStyles ?? [],
+        makeupTips: styleRecs.makeupTips ?? [],
+        lipstickShades: styleRecs.lipstickShades ?? [],
+        eyebrowTips: styleRecs.eyebrowTips ?? [],
+        skincareTips: styleRecs.skincareTips ?? [],
+      },
     });
   } catch (err) {
     req.log.error({ err }, "Skin analysis failed");
@@ -387,6 +476,7 @@ router.post("/skin/sessions", async (req, res) => {
         undertone: result.undertone,
         skinToneHex: result.skinTone.hex,
         skinToneName: result.skinTone.name,
+        faceShape: result.faceShape ?? null,
         bestColors: result.bestColors,
         avoidColors: result.avoidColors,
         description: result.description,

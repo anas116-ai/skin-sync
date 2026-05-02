@@ -32,7 +32,7 @@ paths:
       operationId: analyzeSkinTone
       tags: [skin]
       summary: Analyze skin tone from image
-      description: Accepts a base64 image, extracts skin tone, undertone, and returns color recommendations
+      description: Accepts a base64 image, extracts skin tone, undertone, face shape, and returns color recommendations with gender-specific style advice
       requestBody:
         required: true
         content:
@@ -141,11 +141,113 @@ components:
       required:
         - imageBase64
 
+    ShoppingLink:
+      type: object
+      properties:
+        platform:
+          type: string
+          description: Platform name (Amazon, Flipkart, Nykaa, Ajio)
+        url:
+          type: string
+          description: Search URL on the platform
+        label:
+          type: string
+          description: Display label for the link
+      required:
+        - platform
+        - url
+        - label
+
+    ColorRecommendation:
+      type: object
+      properties:
+        hex:
+          type: string
+          description: Hex color code
+        name:
+          type: string
+          description: Color name in English
+        score:
+          type: number
+          description: Score 0-100 indicating how well it enhances skin
+        reason:
+          type: string
+          description: Short explanation
+        shoppingLinks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingLink"
+          description: Shopping search links for this color
+      required:
+        - hex
+        - name
+        - score
+        - reason
+        - shoppingLinks
+
+    StyleRecommendation:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Style suggestion title
+        description:
+          type: string
+          description: Detailed description of the style recommendation
+        category:
+          type: string
+          description: Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)
+      required:
+        - title
+        - description
+        - category
+
+    StyleRecommendations:
+      type: object
+      properties:
+        hairstyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Recommended hairstyle suggestions
+        beardStyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Beard style suggestions (male only)
+        makeupTips:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Makeup application tips (female only)
+        lipstickShades:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Lipstick color recommendations (female only)
+        eyebrowTips:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Eyebrow shaping tips (female only)
+        skincareTips:
+          type: array
+          items:
+            $ref: "#/components/schemas/StyleRecommendation"
+          description: Skincare recommendations for this skin tone
+      required:
+        - hairstyles
+        - skincareTips
+
     SkinAnalysisResult:
       type: object
       properties:
         skinTone:
           $ref: "#/components/schemas/SkinTone"
+        faceShape:
+          type: string
+          enum: [oval, round, square, heart, diamond, oblong]
+          description: Detected face shape
         bestColors:
           type: array
           items:
@@ -160,12 +262,16 @@ components:
         description:
           type: string
           description: Short description of the skin tone analysis
+        styleRecommendations:
+          $ref: "#/components/schemas/StyleRecommendations"
       required:
         - skinTone
+        - faceShape
         - bestColors
         - avoidColors
         - undertone
         - description
+        - styleRecommendations
 
     SkinTone:
       type: object
@@ -183,27 +289,6 @@ components:
         - hex
         - name
         - luminance
-
-    ColorRecommendation:
-      type: object
-      properties:
-        hex:
-          type: string
-          description: Hex color code
-        name:
-          type: string
-          description: Color name in English
-        score:
-          type: number
-          description: Score 0-100 indicating how well it enhances skin
-        reason:
-          type: string
-          description: Short explanation
-      required:
-        - hex
-        - name
-        - score
-        - reason
 
     CreateSkinSessionBody:
       type: object
@@ -236,6 +321,9 @@ components:
           type: string
         skinToneName:
           type: string
+        faceShape:
+          type: string
+          nullable: true
         bestColors:
           type: array
           items:

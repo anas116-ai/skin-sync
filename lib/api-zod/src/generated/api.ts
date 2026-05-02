@@ -16,7 +16,7 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Accepts a base64 image, extracts skin tone, undertone, and returns color recommendations
+ * Accepts a base64 image, extracts skin tone, undertone, face shape, and returns color recommendations with gender-specific style advice
  * @summary Analyze skin tone from image
  */
 export const AnalyzeSkinToneBody = zod.object({
@@ -36,6 +36,9 @@ export const AnalyzeSkinToneResponse = zod.object({
     name: zod.string().describe("Human-readable skin tone name"),
     luminance: zod.number().describe("Relative luminance (0-1)"),
   }),
+  faceShape: zod
+    .enum(["oval", "round", "square", "heart", "diamond", "oblong"])
+    .describe("Detected face shape"),
   bestColors: zod.array(
     zod.object({
       hex: zod.string().describe("Hex color code"),
@@ -44,6 +47,17 @@ export const AnalyzeSkinToneResponse = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   avoidColors: zod.array(
@@ -54,12 +68,119 @@ export const AnalyzeSkinToneResponse = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   undertone: zod.enum(["warm", "cool", "neutral"]),
   description: zod
     .string()
     .describe("Short description of the skin tone analysis"),
+  styleRecommendations: zod.object({
+    hairstyles: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .describe("Recommended hairstyle suggestions"),
+    beardStyles: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .optional()
+      .describe("Beard style suggestions (male only)"),
+    makeupTips: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .optional()
+      .describe("Makeup application tips (female only)"),
+    lipstickShades: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .optional()
+      .describe("Lipstick color recommendations (female only)"),
+    eyebrowTips: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .optional()
+      .describe("Eyebrow shaping tips (female only)"),
+    skincareTips: zod
+      .array(
+        zod.object({
+          title: zod.string().describe("Style suggestion title"),
+          description: zod
+            .string()
+            .describe("Detailed description of the style recommendation"),
+          category: zod
+            .string()
+            .describe(
+              "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+            ),
+        }),
+      )
+      .describe("Skincare recommendations for this skin tone"),
+  }),
 });
 
 /**
@@ -75,6 +196,9 @@ export const CreateSkinSessionBody = zod.object({
       name: zod.string().describe("Human-readable skin tone name"),
       luminance: zod.number().describe("Relative luminance (0-1)"),
     }),
+    faceShape: zod
+      .enum(["oval", "round", "square", "heart", "diamond", "oblong"])
+      .describe("Detected face shape"),
     bestColors: zod.array(
       zod.object({
         hex: zod.string().describe("Hex color code"),
@@ -83,6 +207,17 @@ export const CreateSkinSessionBody = zod.object({
           .number()
           .describe("Score 0-100 indicating how well it enhances skin"),
         reason: zod.string().describe("Short explanation"),
+        shoppingLinks: zod
+          .array(
+            zod.object({
+              platform: zod
+                .string()
+                .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+              url: zod.string().describe("Search URL on the platform"),
+              label: zod.string().describe("Display label for the link"),
+            }),
+          )
+          .describe("Shopping search links for this color"),
       }),
     ),
     avoidColors: zod.array(
@@ -93,12 +228,119 @@ export const CreateSkinSessionBody = zod.object({
           .number()
           .describe("Score 0-100 indicating how well it enhances skin"),
         reason: zod.string().describe("Short explanation"),
+        shoppingLinks: zod
+          .array(
+            zod.object({
+              platform: zod
+                .string()
+                .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+              url: zod.string().describe("Search URL on the platform"),
+              label: zod.string().describe("Display label for the link"),
+            }),
+          )
+          .describe("Shopping search links for this color"),
       }),
     ),
     undertone: zod.enum(["warm", "cool", "neutral"]),
     description: zod
       .string()
       .describe("Short description of the skin tone analysis"),
+    styleRecommendations: zod.object({
+      hairstyles: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .describe("Recommended hairstyle suggestions"),
+      beardStyles: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .optional()
+        .describe("Beard style suggestions (male only)"),
+      makeupTips: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .optional()
+        .describe("Makeup application tips (female only)"),
+      lipstickShades: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .optional()
+        .describe("Lipstick color recommendations (female only)"),
+      eyebrowTips: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .optional()
+        .describe("Eyebrow shaping tips (female only)"),
+      skincareTips: zod
+        .array(
+          zod.object({
+            title: zod.string().describe("Style suggestion title"),
+            description: zod
+              .string()
+              .describe("Detailed description of the style recommendation"),
+            category: zod
+              .string()
+              .describe(
+                "Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare)",
+              ),
+          }),
+        )
+        .describe("Skincare recommendations for this skin tone"),
+    }),
   }),
 });
 
@@ -112,6 +354,7 @@ export const ListSkinSessionsResponseItem = zod.object({
   undertone: zod.string(),
   skinToneHex: zod.string(),
   skinToneName: zod.string(),
+  faceShape: zod.string().nullish(),
   bestColors: zod.array(
     zod.object({
       hex: zod.string().describe("Hex color code"),
@@ -120,6 +363,17 @@ export const ListSkinSessionsResponseItem = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   avoidColors: zod.array(
@@ -130,6 +384,17 @@ export const ListSkinSessionsResponseItem = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   description: zod.string(),
@@ -151,6 +416,7 @@ export const GetSkinSessionResponse = zod.object({
   undertone: zod.string(),
   skinToneHex: zod.string(),
   skinToneName: zod.string(),
+  faceShape: zod.string().nullish(),
   bestColors: zod.array(
     zod.object({
       hex: zod.string().describe("Hex color code"),
@@ -159,6 +425,17 @@ export const GetSkinSessionResponse = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   avoidColors: zod.array(
@@ -169,6 +446,17 @@ export const GetSkinSessionResponse = zod.object({
         .number()
         .describe("Score 0-100 indicating how well it enhances skin"),
       reason: zod.string().describe("Short explanation"),
+      shoppingLinks: zod
+        .array(
+          zod.object({
+            platform: zod
+              .string()
+              .describe("Platform name (Amazon, Flipkart, Nykaa, Ajio)"),
+            url: zod.string().describe("Search URL on the platform"),
+            label: zod.string().describe("Display label for the link"),
+          }),
+        )
+        .describe("Shopping search links for this color"),
     }),
   ),
   description: zod.string(),

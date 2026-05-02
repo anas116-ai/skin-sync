@@ -6,14 +6,19 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ColorRecommendation } from "./colorRecommendation";
+import type { SkinAnalysisResultFaceShape } from "./skinAnalysisResultFaceShape";
 import type { SkinAnalysisResultUndertone } from "./skinAnalysisResultUndertone";
 import type { SkinTone } from "./skinTone";
+import type { StyleRecommendations } from "./styleRecommendations";
 
 export interface SkinAnalysisResult {
   skinTone: SkinTone;
+  /** Detected face shape */
+  faceShape: SkinAnalysisResultFaceShape;
   bestColors: ColorRecommendation[];
   avoidColors: ColorRecommendation[];
   undertone: SkinAnalysisResultUndertone;
   /** Short description of the skin tone analysis */
   description: string;
+  styleRecommendations: StyleRecommendations;
 }

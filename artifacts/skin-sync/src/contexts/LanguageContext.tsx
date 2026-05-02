@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { translations, LanguageCode } from '../lib/translations';
 
+export type TranslationKeys = { [K in keyof typeof translations.en]: string };
+
 interface LanguageContextType {
   language: LanguageCode;
   setLanguage: (code: LanguageCode) => void;
-  t: typeof translations.en;
+  t: TranslationKeys;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

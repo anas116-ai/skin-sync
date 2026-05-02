@@ -26,6 +26,67 @@ export interface AnalyzeSkinToneBody {
   language?: string;
 }
 
+export interface ShoppingLink {
+  /** Platform name (Amazon, Flipkart, Nykaa, Ajio) */
+  platform: string;
+  /** Search URL on the platform */
+  url: string;
+  /** Display label for the link */
+  label: string;
+}
+
+export interface ColorRecommendation {
+  /** Hex color code */
+  hex: string;
+  /** Color name in English */
+  name: string;
+  /** Score 0-100 indicating how well it enhances skin */
+  score: number;
+  /** Short explanation */
+  reason: string;
+  /** Shopping search links for this color */
+  shoppingLinks: ShoppingLink[];
+}
+
+export interface StyleRecommendation {
+  /** Style suggestion title */
+  title: string;
+  /** Detailed description of the style recommendation */
+  description: string;
+  /** Category (hairstyle, beard, makeup, lipstick, eyebrow, skincare) */
+  category: string;
+}
+
+export interface StyleRecommendations {
+  /** Recommended hairstyle suggestions */
+  hairstyles: StyleRecommendation[];
+  /** Beard style suggestions (male only) */
+  beardStyles?: StyleRecommendation[];
+  /** Makeup application tips (female only) */
+  makeupTips?: StyleRecommendation[];
+  /** Lipstick color recommendations (female only) */
+  lipstickShades?: StyleRecommendation[];
+  /** Eyebrow shaping tips (female only) */
+  eyebrowTips?: StyleRecommendation[];
+  /** Skincare recommendations for this skin tone */
+  skincareTips: StyleRecommendation[];
+}
+
+/**
+ * Detected face shape
+ */
+export type SkinAnalysisResultFaceShape =
+  (typeof SkinAnalysisResultFaceShape)[keyof typeof SkinAnalysisResultFaceShape];
+
+export const SkinAnalysisResultFaceShape = {
+  oval: "oval",
+  round: "round",
+  square: "square",
+  heart: "heart",
+  diamond: "diamond",
+  oblong: "oblong",
+} as const;
+
 export type SkinAnalysisResultUndertone =
   (typeof SkinAnalysisResultUndertone)[keyof typeof SkinAnalysisResultUndertone];
 
@@ -44,24 +105,16 @@ export interface SkinTone {
   luminance: number;
 }
 
-export interface ColorRecommendation {
-  /** Hex color code */
-  hex: string;
-  /** Color name in English */
-  name: string;
-  /** Score 0-100 indicating how well it enhances skin */
-  score: number;
-  /** Short explanation */
-  reason: string;
-}
-
 export interface SkinAnalysisResult {
   skinTone: SkinTone;
+  /** Detected face shape */
+  faceShape: SkinAnalysisResultFaceShape;
   bestColors: ColorRecommendation[];
   avoidColors: ColorRecommendation[];
   undertone: SkinAnalysisResultUndertone;
   /** Short description of the skin tone analysis */
   description: string;
+  styleRecommendations: StyleRecommendations;
 }
 
 export interface CreateSkinSessionBody {
@@ -78,6 +131,7 @@ export interface SkinSession {
   undertone: string;
   skinToneHex: string;
   skinToneName: string;
+  faceShape?: string | null;
   bestColors: ColorRecommendation[];
   avoidColors: ColorRecommendation[];
   description: string;
