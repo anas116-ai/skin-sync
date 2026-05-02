@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import {
   Download, Save, RefreshCw, ShoppingBag, Scissors,
   Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp,
-  SlidersHorizontal, ChevronsLeftRight, ImageDown
+  SlidersHorizontal, ImageDown, Shirt,
 } from "lucide-react";
 import type { SkinAnalysisResult, ColorRecommendation, StyleRecommendation } from "@workspace/api-client-react";
 import { useCreateSkinSession } from "@workspace/api-client-react";
@@ -26,14 +26,115 @@ const FACE_SHAPE_ICONS: Record<string, string> = {
   oval: "⬭", round: "○", square: "□", heart: "♡", diamond: "◇", oblong: "▭",
 };
 
+// ── Curated style image library ───────────────────────────────────────────────
+const HAIRSTYLE_IMAGES: Record<string, { male: string[]; female: string[] }> = {
+  oval: {
+    male: [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1534308143481-c55f00be8bd7?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1504703395950-b89145a5425b?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+  round: {
+    male: [
+      "https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1612774412771-005bf24d7da7?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1485178575877-1a13bf489dfe?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+  square: {
+    male: [
+      "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1504703395950-b89145a5425b?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+  heart: {
+    male: [
+      "https://images.unsplash.com/photo-1567894340315-735d7c361db0?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+  diamond: {
+    male: [
+      "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1534308143481-c55f00be8bd7?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1485178575877-1a13bf489dfe?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+  oblong: {
+    male: [
+      "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1560250097-0b93528c311a?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1552374196-c4e7ffc6e126?w=200&h=200&fit=crop&q=80",
+    ],
+    female: [
+      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1504703395950-b89145a5425b?w=200&h=200&fit=crop&q=80",
+    ],
+  },
+};
+
+const BEARD_IMAGES = [
+  "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1607746882042-944635dfe10e?w=200&h=200&fit=crop&q=80",
+];
+
+const SKINCARE_IMAGES = [
+  "https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1576426863848-c21f53c60b19?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1600428853876-fb4bce5e9f37?w=200&h=200&fit=crop&q=80",
+];
+
+const MAKEUP_IMAGES = [
+  "https://images.unsplash.com/photo-1526045431048-f857369baa0f?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1571781926291-c226a68b4da8?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=200&h=200&fit=crop&q=80",
+];
+
+const LIPSTICK_IMAGES = [
+  "https://images.unsplash.com/photo-1586495777744-4e6232bf2463?w=200&h=200&fit=crop&q=80",
+  "https://images.unsplash.com/photo-1519415387722-a1c3bbef716c?w=200&h=200&fit=crop&q=80",
+];
+
 // ── Canvas-based smart colour try-on ─────────────────────────────────────────
-// Converts an sRGB channel (0-255) to linear light
 function toLinear(c: number): number {
   const s = c / 255;
   return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 }
+// suppress unused warning – kept for future luminance math
+void toLinear;
 
-// rgb → HSL  (all 0-1)
 function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   const rl = r / 255, gl = g / 255, bl = b / 255;
   const max = Math.max(rl, gl, bl), min = Math.min(rl, gl, bl);
@@ -48,7 +149,6 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [h / 6, s, l];
 }
 
-// hue helper
 function hue2rgb(p: number, q: number, t: number) {
   if (t < 0) t += 1;
   if (t > 1) t -= 1;
@@ -58,7 +158,6 @@ function hue2rgb(p: number, q: number, t: number) {
   return p;
 }
 
-// HSL → rgb (0-255)
 function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   if (s === 0) {
     const v = Math.round(l * 255);
@@ -78,16 +177,12 @@ function hexToRgb(hex: string): [number, number, number] {
   return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
 }
 
+function rgbToHex(r: number, g: number, b: number): string {
+  return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * BFS flood-fill background mask seeded from all border pixels.
- *
- * Grows outward from the image edges into every neighbouring pixel that is
- * "similar enough" (Euclidean RGB distance ≤ tolerance) to its parent.
- * Because the person stands in the centre of the frame, the flood fill
- * stops naturally at the silhouette edge — even if the shirt and the wall
- * behind happen to be the same grey, the wall is connected to the corners
- * while the shirt is not.
- *
  * Returns a Uint8Array (1 = background, 0 = person/foreground).
  */
 function buildBgMask(
@@ -97,7 +192,7 @@ function buildBgMask(
   tolerance = 42
 ): Uint8Array {
   const total = width * height;
-  const mask    = new Uint8Array(total); // 0 foreground, 1 background
+  const mask    = new Uint8Array(total);
   const visited = new Uint8Array(total);
 
   const r = (i: number) => data[i * 4];
@@ -105,7 +200,6 @@ function buildBgMask(
   const b = (i: number) => data[i * 4 + 2];
   const tolSq = tolerance * tolerance;
 
-  // BFS with a pre-allocated typed-array queue for speed
   const queue = new Int32Array(total);
   let head = 0, tail = 0;
 
@@ -116,11 +210,10 @@ function buildBgMask(
     queue[tail++] = idx;
   };
 
-  // Seed every pixel on the 4 outer borders
-  for (let px = 0; px < width;  px++) push(px);                       // top row
-  for (let px = 0; px < width;  px++) push((height - 1) * width + px); // bottom row
-  for (let py = 1; py < height - 1; py++) push(py * width);           // left col
-  for (let py = 1; py < height - 1; py++) push(py * width + width - 1); // right col
+  for (let px = 0; px < width;  px++) push(px);
+  for (let px = 0; px < width;  px++) push((height - 1) * width + px);
+  for (let py = 1; py < height - 1; py++) push(py * width);
+  for (let py = 1; py < height - 1; py++) push(py * width + width - 1);
 
   while (head < tail) {
     const idx = queue[head++];
@@ -144,25 +237,6 @@ function buildBgMask(
   return mask;
 }
 
-/**
- * Smart clothing-only colour try-on.
- *
- * Pixel is recoloured only when it passes ALL THREE gates:
- *
- * GATE 1 — FLOOD-FILL BACKGROUND MASK
- *   Built by tracing outward from every border pixel.  Background walls,
- *   sky, buildings — even if grey — are marked and skipped.  The person
- *   silhouette blocks the flood fill naturally.
- *
- * GATE 2 — SATURATION CHECK
- *   Only near-neutral pixels (HSL sat < 0.22) are candidates.  Skin, hair,
- *   green plants, and any vivid background area are protected.
- *
- * GATE 3 — SPATIAL SHIRT ZONE (soft elliptical mask)
- *   • Vertical: skips the top 32 % (face / head / sky above person).
- *   • Horizontal: cosine⁴ bell centred on frame — drops to ≈ 0 beyond
- *     ±36 % from centre so side backgrounds are blocked.
- */
 function applySmartColour(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -174,14 +248,12 @@ function applySmartColour(
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
 
-  // Gate 1: flood-fill background mask
   const bgMask = buildBgMask(data, width, height, 42);
 
   const [tr, tg, tb] = hexToRgb(targetHex);
   const [th, ts]     = rgbToHsl(tr, tg, tb);
 
   for (let py = 0; py < height; py++) {
-    // Gate 3a — vertical zone (exclude face/head)
     const ny = py / height;
     let vWeight: number;
     if      (ny < 0.32)  continue;
@@ -192,18 +264,14 @@ function applySmartColour(
 
     for (let px = 0; px < width; px++) {
       const idx = py * width + px;
-
-      // Gate 1 — skip confirmed background pixels
       if (bgMask[idx]) continue;
 
-      // Gate 3b — horizontal bell (centre-only)
       const hDist = Math.abs(px / width - 0.5) * 2;
       if (hDist >= 0.95) continue;
       const hWeight = Math.pow(Math.cos((hDist * Math.PI) / 2), 4);
       const spatialWeight = hWeight * vWeight;
       if (spatialWeight < 0.04) continue;
 
-      // Gate 2 — saturation check
       const i = idx * 4;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const [, pixSat, pixLit] = rgbToHsl(r, g, b);
@@ -213,7 +281,6 @@ function applySmartColour(
       const totalBlend = spatialWeight * satBlend;
       if (totalBlend < 0.02) continue;
 
-      // Recolour: keep lightness, apply target hue + saturation
       const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.3);
       const newSat    = Math.min(1, ts * litFactor);
       const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
@@ -228,9 +295,6 @@ function applySmartColour(
 }
 
 // ── MediaPipe segmenter singleton ─────────────────────────────────────────────
-// Loaded once, reused for every try-on in the session.
-// Class indices for selfie_multiclass_256x256:
-//   0 background | 1 hair | 2 body-skin | 3 face-skin | 4 clothes | 5 others
 let _segmenterPromise: Promise<ImageSegmenter> | null = null;
 function getSegmenter(): Promise<ImageSegmenter> {
   if (!_segmenterPromise) {
@@ -249,7 +313,6 @@ function getSegmenter(): Promise<ImageSegmenter> {
         outputConfidenceMasks: true,
       });
     })().catch((err) => {
-      // Reset so a retry is possible next time
       _segmenterPromise = null;
       throw err;
     });
@@ -257,10 +320,9 @@ function getSegmenter(): Promise<ImageSegmenter> {
   return _segmenterPromise;
 }
 
-// ── Bilinear mask sampling for smooth clothing edges ─────────────────────────
 function sampleMaskBilinear(
   mask: Float32Array, mw: number, mh: number,
-  u: number, v: number  // normalised 0-1
+  u: number, v: number
 ): number {
   const x  = Math.max(0, Math.min(mw - 1, u * (mw - 1)));
   const y  = Math.max(0, Math.min(mh - 1, v * (mh - 1)));
@@ -275,18 +337,11 @@ function sampleMaskBilinear(
   );
 }
 
-// Smooth-step so edges feather gracefully instead of hard-cutting
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Colour-recolour using the AI clothes-confidence mask.
- *  • Bilinear interpolation → sub-pixel smooth edges
- *  • Smooth-step feathering → gradual blend at clothing boundary
- *  • intensity 0-1 → user-controlled overlay strength
- */
 function applySegmentedColour(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -309,11 +364,9 @@ function applySegmentedColour(
     const v = py / (height - 1);
     for (let px = 0; px < width; px++) {
       const u    = px / (width - 1);
-      // Bilinear sample → smoother than nearest-neighbour
       const conf = sampleMaskBilinear(clothesMask, maskWidth, maskHeight, u, v);
       if (conf < 0.15) continue;
 
-      // Feather the edge: smooth ramp 0.15→0.45 instead of hard cut
       const feathered = smoothstep(0.15, 0.45, conf);
       const blend     = feathered * intensity;
       if (blend < 0.01) continue;
@@ -322,7 +375,6 @@ function applySegmentedColour(
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const [, , pixLit] = rgbToHsl(r, g, b);
 
-      // Preserve original texture/shading via lightness
       const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.2);
       const newSat    = Math.min(1, ts * litFactor);
       const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
@@ -336,13 +388,58 @@ function applySegmentedColour(
   ctx.putImageData(imageData, 0, 0);
 }
 
-// ── Try-on panel: before/after slider + intensity + download ─────────────────
+// ── Pants colour coordination ─────────────────────────────────────────────────
+function computePantsColors(
+  shirtHex: string,
+  undertone: "warm" | "cool" | "neutral"
+): Array<{ hex: string; name: string; description: string }> {
+  const [r, g, b] = hexToRgb(shirtHex);
+  const [h, s] = rgbToHsl(r, g, b);
+
+  // 1. Complementary: opposite hue, desaturated, dark
+  const compH = (h + 0.5) % 1;
+  const [cr, cg, cb] = hslToRgb(compH, Math.min(s * 0.45, 0.28), 0.20);
+
+  // 2. Neutral based on undertone
+  const neutral =
+    undertone === "warm"
+      ? { hex: "#3D2B1F", name: "Warm Chocolate Brown" }
+      : undertone === "cool"
+      ? { hex: "#1F2D3D", name: "Classic Navy Blue" }
+      : { hex: "#2E2E2E", name: "Charcoal Grey" };
+
+  // 3. Earth / tonal
+  const earth =
+    undertone === "warm"
+      ? { hex: "#7B6043", name: "Camel Tan" }
+      : undertone === "cool"
+      ? { hex: "#4A5568", name: "Cool Slate" }
+      : { hex: "#4B5563", name: "Warm Stone Grey" };
+
+  return [
+    {
+      hex: rgbToHex(cr, cg, cb),
+      name: "Complementary Tone",
+      description: "Opposite hue — creates perfect visual balance with your top",
+    },
+    {
+      ...neutral,
+      description: "A timeless neutral that pairs with almost any colour",
+    },
+    {
+      ...earth,
+      description: "Grounded earth tone for a sophisticated, put-together look",
+    },
+  ];
+}
+
+// ── Side-by-side try-on panel ─────────────────────────────────────────────────
 type SegMask = { data: Float32Array; w: number; h: number };
 
 const CANVAS_W = 400;
 const CANVAS_H = 533;
 
-function TryOnPanel({
+function SideBySidePanel({
   photoBase64,
   selectedColor,
 }: {
@@ -353,19 +450,14 @@ function TryOnPanel({
   const tintedCanvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef          = useRef<HTMLImageElement | null>(null);
   const maskRef         = useRef<SegMask | null>(null);
-  const containerRef    = useRef<HTMLDivElement>(null);
 
   const [imgLoaded,  setImgLoaded]  = useState(false);
   const [segLoading, setSegLoading] = useState(false);
   const [segReady,   setSegReady]   = useState(false);
   const [segFailed,  setSegFailed]  = useState(false);
+  const [intensity,  setIntensity]  = useState(85);
 
-  const [sliderPct,  setSliderPct]  = useState(50);   // before/after divider 0-100
-  const [intensity,  setIntensity]  = useState(85);   // colour strength 0-100
-
-  const isDragging = useRef(false);
-
-  // ── Load image + AI segmentation ─────────────────────────────────────────
+  // ── Load image + AI segmentation ──────────────────────────────────────────
   useEffect(() => {
     maskRef.current = null;
     setImgLoaded(false);
@@ -381,7 +473,7 @@ function TryOnPanel({
       try {
         const segmenter = await getSegmenter();
         const result: ImageSegmenterResult = segmenter.segment(img);
-        const chan = result.confidenceMasks?.[4];   // 4 = clothes
+        const chan = result.confidenceMasks?.[4]; // 4 = clothes
         if (chan) {
           maskRef.current = {
             data: chan.getAsFloat32Array().slice(),
@@ -402,7 +494,7 @@ function TryOnPanel({
     img.src = `data:image/jpeg;base64,${photoBase64}`;
   }, [photoBase64]);
 
-  // ── Draw original canvas (always just the photo) ──────────────────────────
+  // ── Draw original canvas ──────────────────────────────────────────────────
   useEffect(() => {
     const canvas = origCanvasRef.current;
     const img    = imgRef.current;
@@ -419,7 +511,17 @@ function TryOnPanel({
     const ctx = canvas.getContext("2d")!;
 
     if (!selectedColor) {
+      // Show placeholder
       ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.fillStyle = "rgba(255,255,255,0.8)";
+      ctx.font = "bold 18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("← Select a color", CANVAS_W / 2, CANVAS_H / 2 - 10);
+      ctx.font = "14px sans-serif";
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillText("to try it on here", CANVAS_W / 2, CANVAS_H / 2 + 16);
       return;
     }
 
@@ -436,136 +538,75 @@ function TryOnPanel({
     }
   }, [imgLoaded, selectedColor, segReady, segFailed, intensity]);
 
-  // ── Before/after drag handlers ────────────────────────────────────────────
-  const updateSlider = useCallback((clientX: number) => {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-    setSliderPct(pct);
-  }, []);
-
-  const onMouseDown = (e: React.MouseEvent) => { isDragging.current = true; updateSlider(e.clientX); };
-  const onMouseMove = useCallback((e: MouseEvent) => { if (isDragging.current) updateSlider(e.clientX); }, [updateSlider]);
-  const onMouseUp   = useCallback(() => { isDragging.current = false; }, []);
-  const onTouchMove = useCallback((e: TouchEvent) => {
-    if (isDragging.current) updateSlider(e.touches[0].clientX);
-  }, [updateSlider]);
-
-  useEffect(() => {
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup",   onMouseUp);
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("touchend",  onMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup",   onMouseUp);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend",  onMouseUp);
-    };
-  }, [onMouseMove, onMouseUp, onTouchMove]);
-
-  // ── Download recolored photo ──────────────────────────────────────────────
   const handleDownloadPhoto = useCallback(() => {
     const canvas = tintedCanvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !selectedColor) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
     a.download = "skin-sync-tryon.png";
     a.click();
-  }, []);
-
-  const showSlider = !!selectedColor;
+  }, [selectedColor]);
 
   return (
     <div className="space-y-3">
-      {/* Canvas comparison area */}
-      <div
-        ref={containerRef}
-        className="relative overflow-hidden rounded-xl bg-black select-none"
-        style={{ aspectRatio: `${CANVAS_W}/${CANVAS_H}`, cursor: showSlider ? "col-resize" : "default" }}
-        onMouseDown={showSlider ? onMouseDown : undefined}
-        onTouchStart={showSlider ? (e) => { isDragging.current = true; updateSlider(e.touches[0].clientX); } : undefined}
-      >
-        {/* Original (behind) */}
-        <canvas
-          ref={origCanvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+      {/* Side-by-side canvases */}
+      <div className="grid grid-cols-2 gap-3">
+        {/* Original */}
+        <div className="relative rounded-2xl overflow-hidden bg-black shadow-lg">
+          <canvas
+            ref={origCanvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            className="w-full h-auto block"
+          />
+          <span className="absolute top-2 left-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">
+            Original
+          </span>
+        </div>
 
-        {/* Tinted (clipped to right of slider) */}
-        <canvas
-          ref={tintedCanvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          className="absolute inset-0 w-full h-full object-cover"
-          style={showSlider
-            ? { clipPath: `inset(0 0 0 ${sliderPct}%)` }
-            : {}
-          }
-        />
+        {/* Try-on */}
+        <div className="relative rounded-2xl overflow-hidden bg-black shadow-lg">
+          <canvas
+            ref={tintedCanvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            className="w-full h-auto block"
+          />
+          <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-widest bg-black/60 text-white px-2.5 py-1 rounded-full backdrop-blur-sm">
+            Try-On
+          </span>
 
-        {/* Slider divider */}
-        {showSlider && (
-          <div
-            className="absolute inset-y-0 flex flex-col items-center justify-center pointer-events-none"
-            style={{ left: `${sliderPct}%`, transform: "translateX(-50%)" }}
-          >
-            <div className="w-0.5 h-full bg-white/80 shadow-[0_0_4px_rgba(0,0,0,0.6)]" />
-            <div className="absolute top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center">
-              <ChevronsLeftRight size={14} className="text-gray-700" />
+          {/* AI detecting badge */}
+          {segLoading && (
+            <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
+              <span className="text-xs bg-black/70 text-white px-3 py-1.5 rounded-full flex items-center gap-1.5 animate-pulse backdrop-blur-sm">
+                <RefreshCw size={10} className="animate-spin" /> Detecting clothing…
+              </span>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Before / After labels */}
-        {showSlider && (
-          <>
-            <span className="absolute top-3 left-3 text-[10px] font-semibold uppercase tracking-widest bg-black/50 text-white px-2 py-0.5 rounded-full pointer-events-none">
-              Before
-            </span>
-            <span className="absolute top-3 right-3 text-[10px] font-semibold uppercase tracking-widest bg-black/50 text-white px-2 py-0.5 rounded-full pointer-events-none">
-              After
-            </span>
-          </>
-        )}
-
-        {/* AI detecting badge */}
-        {segLoading && (
-          <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
-            <span className="text-xs bg-black/60 text-white px-3 py-1 rounded-full flex items-center gap-1.5 animate-pulse">
-              <RefreshCw size={10} className="animate-spin" /> Detecting clothing…
-            </span>
-          </div>
-        )}
-
-        {/* Colour label overlay */}
-        {selectedColor && !segLoading && (
-          <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
-            <p className="text-[10px] uppercase tracking-widest mb-1 opacity-70">Live Try-On</p>
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-full border border-white/40" style={{ backgroundColor: selectedColor.hex }} />
-              <p className="text-base font-serif">{selectedColor.name}</p>
+          {/* Color overlay label */}
+          {selectedColor && !segLoading && (
+            <div className="absolute bottom-0 inset-x-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
+              <div className="flex items-center gap-1.5">
+                <div
+                  className="w-3.5 h-3.5 rounded-full border border-white/40 flex-shrink-0"
+                  style={{ backgroundColor: selectedColor.hex }}
+                />
+                <p className="text-white text-xs font-semibold truncate">{selectedColor.name}</p>
+              </div>
+              <p className="text-white/50 text-[10px] font-mono">{selectedColor.hex}</p>
             </div>
-            <p className="text-[10px] font-mono opacity-60">{selectedColor.hex}</p>
-          </div>
-        )}
-
-        {!selectedColor && (
-          <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/60 to-transparent text-white pointer-events-none">
-            <p className="text-xs italic opacity-70 text-center">← Tap a colour to try it on</p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Controls — only shown when a colour is active */}
+      {/* Intensity slider — only shown when color is active */}
       {selectedColor && (
         <div className="space-y-2 px-1">
-          {/* Intensity slider */}
           <div className="flex items-center gap-2">
             <SlidersHorizontal size={13} className="text-muted-foreground flex-shrink-0" />
-            <span className="text-[11px] text-muted-foreground w-16">Intensity</span>
+            <span className="text-[11px] text-muted-foreground w-14">Intensity</span>
             <input
               type="range" min={20} max={100} value={intensity}
               onChange={(e) => setIntensity(Number(e.target.value))}
@@ -573,8 +614,6 @@ function TryOnPanel({
             />
             <span className="text-[11px] text-muted-foreground w-7 text-right">{intensity}%</span>
           </div>
-
-          {/* Download recolored photo */}
           <Button
             variant="outline" size="sm"
             className="w-full text-xs gap-1.5"
@@ -585,6 +624,49 @@ function TryOnPanel({
         </div>
       )}
     </div>
+  );
+}
+
+// ── Pants coordinator ─────────────────────────────────────────────────────────
+function PantsCoordinator({
+  selectedColor,
+  undertone,
+  gender,
+}: {
+  selectedColor: ColorRecommendation;
+  undertone: string;
+  gender: string;
+}) {
+  const pants = computePantsColors(selectedColor.hex, undertone as "warm" | "cool" | "neutral");
+  const label = gender === "female" ? "Matching Bottoms" : "Matching Pants";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm"
+    >
+      <h4 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-4 flex items-center gap-2">
+        <Shirt size={13} /> Complete Your Look — {label}
+      </h4>
+      <p className="text-[11px] text-muted-foreground mb-4">
+        Wearing <span className="font-semibold" style={{ color: selectedColor.hex }}>{selectedColor.name}</span> on top? 
+        These pants/bottoms create a perfect outfit combination.
+      </p>
+      <div className="grid grid-cols-3 gap-3">
+        {pants.map((p) => (
+          <div key={p.hex} className="text-center">
+            <div
+              className="w-full aspect-square rounded-xl mb-2 shadow-inner border border-black/10"
+              style={{ backgroundColor: p.hex }}
+            />
+            <p className="text-xs font-semibold leading-tight">{p.name}</p>
+            <p className="text-[10px] text-muted-foreground font-mono">{p.hex}</p>
+            <p className="text-[10px] text-muted-foreground leading-tight mt-1">{p.description}</p>
+          </div>
+        ))}
+      </div>
+    </motion.div>
   );
 }
 
@@ -634,30 +716,65 @@ function ShoppingLinks({ color }: { color: ColorRecommendation }) {
   );
 }
 
-// ── Style card ────────────────────────────────────────────────────────────────
-function StyleCard({ rec, icon }: { rec: StyleRecommendation; icon: React.ReactNode }) {
+// ── Style card with image ─────────────────────────────────────────────────────
+function StyleCard({
+  rec,
+  icon,
+  imageUrl,
+}: {
+  rec: StyleRecommendation;
+  icon: React.ReactNode;
+  imageUrl?: string;
+}) {
   return (
-    <div className="flex gap-3 p-4 rounded-xl bg-muted/40 border border-border/50">
-      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-primary">
-        {icon}
-      </div>
-      <div>
-        <p className="font-medium text-sm leading-tight mb-1">{rec.title}</p>
+    <div className="flex gap-3 p-4 rounded-xl bg-muted/40 border border-border/50 hover:border-primary/30 transition-colors">
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={rec.title}
+          className="w-16 h-16 rounded-xl object-cover flex-shrink-0 shadow-sm"
+          loading="lazy"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+        />
+      ) : (
+        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-primary">
+          {icon}
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-sm leading-tight mb-1">{rec.title}</p>
         <p className="text-xs text-muted-foreground leading-relaxed">{rec.description}</p>
       </div>
     </div>
   );
 }
 
-function StyleSection({ title, icon, items }: { title: string; icon: React.ReactNode; items: StyleRecommendation[] }) {
+function StyleSection({
+  title,
+  icon,
+  items,
+  images,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  items: StyleRecommendation[];
+  images?: string[];
+}) {
   if (!items || items.length === 0) return null;
   return (
     <div>
-      <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
+      <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
         {icon}{title}
       </h4>
       <div className="space-y-2">
-        {items.map((rec, i) => <StyleCard key={i} rec={rec} icon={icon} />)}
+        {items.map((rec, i) => (
+          <StyleCard
+            key={i}
+            rec={rec}
+            icon={icon}
+            imageUrl={images?.[i % images.length]}
+          />
+        ))}
       </div>
     </div>
   );
@@ -744,6 +861,9 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
   };
 
   const styles = result.styleRecommendations;
+  const faceShape = result.faceShape ?? "oval";
+  const hairImages = HAIRSTYLE_IMAGES[faceShape]?.[gender as "male" | "female"] ?? HAIRSTYLE_IMAGES.oval.male;
+
   const hasStyles =
     (styles.hairstyles?.length ?? 0) > 0 ||
     (styles.beardStyles?.length ?? 0) > 0 ||
@@ -756,146 +876,207 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-5xl mx-auto w-full"
+      className="max-w-5xl mx-auto w-full space-y-8"
     >
-      <div className="flex flex-col lg:flex-row gap-8">
 
-        {/* ── Left Column ── */}
-        <div className="w-full lg:w-1/3 space-y-5">
-
-          {/* Skin tone card */}
-          <Card className="p-6">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-4">{t.detected_tone}</h3>
-            <div className="flex items-center gap-4 mb-3">
-              <div
-                className="w-16 h-16 rounded-full shadow-inner border border-black/10 flex-shrink-0"
-                style={{ backgroundColor: result.skinTone.hex }}
-              />
-              <div>
-                <h4 className="text-xl font-serif leading-tight">{result.skinTone.name}</h4>
-                <div className="flex flex-wrap gap-1 mt-2">
-                  <Badge variant="outline" className="capitalize text-[10px]">{result.undertone} undertone</Badge>
-                  <Badge variant="outline" className="capitalize text-[10px]">
-                    {FACE_SHAPE_ICONS[result.faceShape] ?? ""} {result.faceShape} face
-                  </Badge>
-                </div>
-              </div>
+      {/* ── Skin tone header (compact, full width) ── */}
+      <Card className="p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div
+            className="w-16 h-16 rounded-full shadow-lg border-4 border-white/60 flex-shrink-0"
+            style={{ backgroundColor: result.skinTone.hex }}
+          />
+          <div className="flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">{t.detected_tone}</p>
+            <h2 className="text-2xl font-serif leading-tight">{result.skinTone.name}</h2>
+            <div className="flex flex-wrap gap-1.5 mt-2 mb-2">
+              <Badge variant="outline" className="capitalize text-[10px]">{result.undertone} undertone</Badge>
+              <Badge variant="outline" className="capitalize text-[10px]">
+                {FACE_SHAPE_ICONS[faceShape] ?? ""} {faceShape} face
+              </Badge>
+              <Badge variant="outline" className="text-[10px] font-mono">{result.skinTone.hex}</Badge>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">{result.description}</p>
-          </Card>
-
-          {/* Smart Try-On Panel */}
-          <TryOnPanel photoBase64={photoBase64} selectedColor={selectedColor} />
-
-          {/* Action buttons */}
-          <div className="flex flex-col gap-2">
-            <Button className="w-full" size="lg" onClick={handleSave} disabled={createSession.isPending}>
+          </div>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <Button size="sm" onClick={handleSave} disabled={createSession.isPending} className="w-full sm:w-auto">
               {createSession.isPending
-                ? <><RefreshCw className="mr-2 animate-spin" size={16} />{t.saving}</>
-                : <><Save className="mr-2" size={16} />{t.save_session}</>}
+                ? <><RefreshCw className="mr-1.5 animate-spin" size={13} />{t.saving}</>
+                : <><Save className="mr-1.5" size={13} />{t.save_session}</>}
             </Button>
-            <Button variant="outline" className="w-full" size="lg" onClick={handleDownload}>
-              <Download className="mr-2" size={16} />{t.download_report}
+            <Button variant="outline" size="sm" onClick={handleDownload} className="w-full sm:w-auto">
+              <Download className="mr-1.5" size={13} />{t.download_report}
             </Button>
-            <Button variant="ghost" className="w-full text-muted-foreground" onClick={onReset}>
+            <Button variant="ghost" size="sm" className="w-full sm:w-auto text-muted-foreground" onClick={onReset}>
               Start Over
             </Button>
           </div>
         </div>
+      </Card>
 
-        {/* ── Right Column ── */}
-        <div className="w-full lg:w-2/3 space-y-10">
+      {/* ── Side-by-side try-on (full width, prominent) ── */}
+      <div>
+        <h3 className="text-xl font-serif mb-4 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-primary" />
+          Live Color Try-On
+          <span className="text-sm font-normal text-muted-foreground ml-1">— select a color below to see it on your photo</span>
+        </h3>
+        <SideBySidePanel photoBase64={photoBase64} selectedColor={selectedColor} />
+      </div>
 
-          {/* Best Colors */}
-          <div>
-            <h3 className="text-2xl font-serif mb-5 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500" />{t.best_colors}
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {result.bestColors.map((color, i) => (
-                <motion.div
-                  key={color.hex}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.06 }}
-                  onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
-                  className={`group cursor-pointer rounded-xl overflow-hidden border transition-all hover:-translate-y-1 hover:shadow-lg ${
-                    selectedColor?.hex === color.hex
-                      ? "ring-2 ring-primary border-primary shadow-md"
-                      : "border-border/50"
-                  }`}
-                >
-                  <div className="h-20 w-full relative" style={{ backgroundColor: color.hex }}>
-                    {selectedColor?.hex === color.hex && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                        <div className="w-6 h-6 rounded-full bg-white/90 flex items-center justify-center">
-                          <span className="text-[10px] font-bold text-primary">✓</span>
-                        </div>
+      {/* ── Two-column: Best colors + Pants ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+
+        {/* Best colors (wider) */}
+        <div className="lg:col-span-3">
+          <h3 className="text-xl font-serif mb-4 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-green-500" />{t.best_colors}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {result.bestColors.map((color, i) => (
+              <motion.div
+                key={color.hex}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
+                className={`group cursor-pointer rounded-xl overflow-hidden border transition-all hover:-translate-y-1 hover:shadow-lg ${
+                  selectedColor?.hex === color.hex
+                    ? "ring-2 ring-primary border-primary shadow-md"
+                    : "border-border/50"
+                }`}
+              >
+                <div className="h-16 w-full relative" style={{ backgroundColor: color.hex }}>
+                  {selectedColor?.hex === color.hex && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <div className="w-5 h-5 rounded-full bg-white/90 flex items-center justify-center">
+                        <span className="text-[9px] font-bold text-primary">✓</span>
                       </div>
-                    )}
-                  </div>
-                  <div className="p-3 bg-card">
-                    <p className="font-medium text-sm leading-tight">{color.name}</p>
-                    <p className="text-[10px] text-muted-foreground font-mono mb-2">{color.hex}</p>
-                    <div className="w-full h-1 bg-muted rounded-full overflow-hidden mb-1">
-                      <div className="h-full bg-green-500 rounded-full" style={{ width: `${color.score}%` }} />
                     </div>
-                    <p className="text-[10px] text-muted-foreground leading-tight mb-1">{color.reason}</p>
-                    {color.shoppingLinks?.length > 0 && <ShoppingLinks color={color} />}
+                  )}
+                </div>
+                <div className="p-2.5 bg-card">
+                  <p className="font-semibold text-xs leading-tight">{color.name}</p>
+                  <p className="text-[10px] text-muted-foreground font-mono mb-1.5">{color.hex}</p>
+                  <div className="w-full h-1 bg-muted rounded-full overflow-hidden mb-1">
+                    <div className="h-full bg-green-500 rounded-full" style={{ width: `${color.score}%` }} />
                   </div>
-                </motion.div>
-              ))}
-            </div>
+                  <p className="text-[10px] text-muted-foreground leading-tight mb-1">{color.reason}</p>
+                  {color.shoppingLinks?.length > 0 && <ShoppingLinks color={color} />}
+                </div>
+              </motion.div>
+            ))}
           </div>
+        </div>
 
-          {/* Avoid Colors */}
-          <div>
-            <h3 className="text-2xl font-serif mb-5 flex items-center gap-2 text-muted-foreground">
-              <span className="w-2 h-2 rounded-full bg-destructive/60" />{t.avoid_colors}
-            </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {result.avoidColors.map((color, i) => (
-                <motion.div
-                  key={color.hex}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: (result.bestColors.length + i) * 0.06 }}
-                  onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
-                  className={`cursor-pointer rounded-xl overflow-hidden border transition-all hover:shadow-md opacity-75 hover:opacity-100 ${
-                    selectedColor?.hex === color.hex
-                      ? "ring-2 ring-destructive/50 border-destructive/50"
-                      : "border-border/50 bg-muted/20"
-                  }`}
-                >
-                  <div className="h-14 w-full" style={{ backgroundColor: color.hex }} />
-                  <div className="p-3">
-                    <p className="font-medium text-xs leading-tight">{color.name}</p>
-                    <p className="text-[10px] text-muted-foreground leading-tight mt-1">{color.reason}</p>
-                  </div>
-                </motion.div>
-              ))}
+        {/* Pants coordination (narrower) */}
+        <div className="lg:col-span-2 space-y-4">
+          {selectedColor ? (
+            <PantsCoordinator
+              selectedColor={selectedColor}
+              undertone={result.undertone}
+              gender={gender}
+            />
+          ) : (
+            <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-6 flex flex-col items-center justify-center text-center h-full min-h-[200px]">
+              <Shirt size={28} className="text-muted-foreground/40 mb-3" />
+              <p className="text-sm font-medium text-muted-foreground">Outfit Coordination</p>
+              <p className="text-xs text-muted-foreground/60 mt-1">Select a color above to see perfectly matching pants & bottoms</p>
             </div>
-          </div>
-
-          {/* Style Recommendations */}
-          {hasStyles && (
-            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-              <h3 className="text-2xl font-serif mb-6 flex items-center gap-2">
-                <Sparkles size={20} className="text-primary" />Style Recommendations
-              </h3>
-              <div className="space-y-6">
-                <StyleSection title="Hairstyles for Your Face Shape" icon={<Scissors size={14} />} items={styles.hairstyles ?? []} />
-                {gender === "male" && <StyleSection title="Beard Styles" icon={<span className="text-xs">✦</span>} items={styles.beardStyles ?? []} />}
-                {gender === "female" && <StyleSection title="Makeup Tips" icon={<Sparkles size={14} />} items={styles.makeupTips ?? []} />}
-                {gender === "female" && <StyleSection title="Lipstick Shades" icon={<Heart size={14} />} items={styles.lipstickShades ?? []} />}
-                {gender === "female" && <StyleSection title="Eyebrow Shaping" icon={<span className="text-xs">⌒</span>} items={styles.eyebrowTips ?? []} />}
-                <StyleSection title="Skincare for Your Tone" icon={<Leaf size={14} />} items={styles.skincareTips ?? []} />
-              </div>
-            </motion.div>
           )}
-
         </div>
       </div>
+
+      {/* ── Avoid Colors ── */}
+      <div>
+        <h3 className="text-xl font-serif mb-4 flex items-center gap-2 text-muted-foreground">
+          <span className="w-2 h-2 rounded-full bg-destructive/60" />{t.avoid_colors}
+        </h3>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {result.avoidColors.map((color, i) => (
+            <motion.div
+              key={color.hex}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: (result.bestColors.length + i) * 0.04 }}
+              onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
+              className={`cursor-pointer rounded-xl overflow-hidden border transition-all hover:shadow-md opacity-70 hover:opacity-100 ${
+                selectedColor?.hex === color.hex
+                  ? "ring-2 ring-destructive/50 border-destructive/50 opacity-100"
+                  : "border-border/50 bg-muted/20"
+              }`}
+            >
+              <div className="h-12 w-full" style={{ backgroundColor: color.hex }} />
+              <div className="p-2.5">
+                <p className="font-medium text-xs leading-tight">{color.name}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{color.reason}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Style Recommendations with images ── */}
+      {hasStyles && (
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+          <h3 className="text-xl font-serif mb-6 flex items-center gap-2">
+            <Sparkles size={18} className="text-primary" />
+            Personalized Style Guide
+          </h3>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <StyleSection
+              title="Hairstyles for Your Face Shape"
+              icon={<Scissors size={13} />}
+              items={styles.hairstyles ?? []}
+              images={hairImages}
+            />
+
+            {gender === "male" && (
+              <StyleSection
+                title="Beard Styles"
+                icon={<span className="text-xs">✦</span>}
+                items={styles.beardStyles ?? []}
+                images={BEARD_IMAGES}
+              />
+            )}
+
+            {gender === "female" && (
+              <StyleSection
+                title="Makeup Tips"
+                icon={<Sparkles size={13} />}
+                items={styles.makeupTips ?? []}
+                images={MAKEUP_IMAGES}
+              />
+            )}
+
+            {gender === "female" && (
+              <StyleSection
+                title="Lipstick Shades"
+                icon={<Heart size={13} />}
+                items={styles.lipstickShades ?? []}
+                images={LIPSTICK_IMAGES}
+              />
+            )}
+
+            {gender === "female" && styles.eyebrowTips && styles.eyebrowTips.length > 0 && (
+              <StyleSection
+                title="Eyebrow Shaping"
+                icon={<span className="text-xs">⌒</span>}
+                items={styles.eyebrowTips}
+              />
+            )}
+
+            <StyleSection
+              title="Skincare Routine"
+              icon={<Leaf size={13} />}
+              items={styles.skincareTips ?? []}
+              images={SKINCARE_IMAGES}
+            />
+          </div>
+        </motion.div>
+      )}
+
     </motion.div>
   );
 }

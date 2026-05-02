@@ -54,7 +54,7 @@ function deltaE(hex1: string, hex2: string): number {
 
 // 100+ color palette
 const COLOR_PALETTE = [
-  // Warm reds / pinks
+  // ── Warm reds / pinks ─────────────────────────────────────────────────────
   { hex: "#FF6B6B", name: "Coral Red" },
   { hex: "#FF8E53", name: "Sunset Orange" },
   { hex: "#FF4757", name: "Vivid Red" },
@@ -73,8 +73,15 @@ const COLOR_PALETTE = [
   { hex: "#E84393", name: "Hot Magenta" },
   { hex: "#A8386B", name: "Burgundy Rose" },
   { hex: "#C9184A", name: "Deep Rose" },
+  { hex: "#FF007F", name: "Rose Red" },
+  { hex: "#FF1493", name: "Deep Pink" },
+  { hex: "#FFB6C1", name: "Light Pink" },
+  { hex: "#FF69B4", name: "Hot Pink" },
+  { hex: "#DB7093", name: "Pale Violet Red" },
+  { hex: "#FF5733", name: "Vermillion" },
+  { hex: "#E34234", name: "Cinnabar" },
 
-  // Warm neutrals / earth tones
+  // ── Warm neutrals / earth tones ───────────────────────────────────────────
   { hex: "#F5F0E8", name: "Ivory Cream" },
   { hex: "#EDDCBE", name: "Warm Beige" },
   { hex: "#D4A574", name: "Caramel" },
@@ -90,8 +97,13 @@ const COLOR_PALETTE = [
   { hex: "#BC8A5F", name: "Warm Tan" },
   { hex: "#967259", name: "Coffee Brown" },
   { hex: "#7B5B3A", name: "Dark Leather" },
+  { hex: "#C19A6B", name: "Camel" },
+  { hex: "#E3C39C", name: "Bisque" },
+  { hex: "#F2D7B6", name: "Wheat" },
+  { hex: "#D4A76A", name: "Copper Tan" },
+  { hex: "#8B7355", name: "Khaki Brown" },
 
-  // Cool blues / teals
+  // ── Cool blues / teals ────────────────────────────────────────────────────
   { hex: "#74B9FF", name: "Sky Blue" },
   { hex: "#0984E3", name: "Cobalt Blue" },
   { hex: "#00CEC9", name: "Teal" },
@@ -111,8 +123,15 @@ const COLOR_PALETTE = [
   { hex: "#5F27CD", name: "Deep Purple" },
   { hex: "#341F97", name: "Midnight Blue" },
   { hex: "#2C2C54", name: "Dark Indigo" },
+  { hex: "#4FC3F7", name: "Light Sky Blue" },
+  { hex: "#0288D1", name: "Dodger Blue" },
+  { hex: "#006994", name: "Ocean Blue" },
+  { hex: "#40E0D0", name: "Aquamarine" },
+  { hex: "#008B8B", name: "Dark Cyan" },
+  { hex: "#5BC8C8", name: "Medium Turquoise" },
+  { hex: "#B0E0E6", name: "Powder Blue Light" },
 
-  // Greens
+  // ── Greens ────────────────────────────────────────────────────────────────
   { hex: "#55EFC4", name: "Mint" },
   { hex: "#00B16A", name: "Jade Green" },
   { hex: "#2ECC71", name: "Emerald" },
@@ -123,14 +142,18 @@ const COLOR_PALETTE = [
   { hex: "#B8E994", name: "Soft Sage" },
   { hex: "#4A4E69", name: "Muted Sage Grey" },
   { hex: "#78E08F", name: "Light Jade" },
-  { hex: "#25CCF7", name: "Sea Green" },
   { hex: "#3D9970", name: "Persian Green" },
   { hex: "#8E9B55", name: "Olive" },
   { hex: "#C8D6AF", name: "Sage" },
   { hex: "#5D8A66", name: "Fern Green" },
   { hex: "#2D6A4F", name: "Dark Forest Green" },
+  { hex: "#90EE90", name: "Light Green" },
+  { hex: "#228B22", name: "Forest" },
+  { hex: "#556B2F", name: "Dark Olive" },
+  { hex: "#8FBC8F", name: "Dark Sea Green" },
+  { hex: "#A9D18E", name: "Pistachio" },
 
-  // Purples / lavenders
+  // ── Purples / lavenders ───────────────────────────────────────────────────
   { hex: "#DDA0DD", name: "Plum" },
   { hex: "#9B59B6", name: "Amethyst" },
   { hex: "#8E44AD", name: "Deep Violet" },
@@ -143,11 +166,19 @@ const COLOR_PALETTE = [
   { hex: "#C39BD3", name: "Periwinkle" },
   { hex: "#EE82EE", name: "Violet" },
   { hex: "#DA70D6", name: "Orchid" },
+  { hex: "#9400D3", name: "Dark Violet" },
+  { hex: "#8A2BE2", name: "Blue Violet" },
+  { hex: "#E6E6FA", name: "Lavender" },
+  { hex: "#7B68EE", name: "Medium Slate Blue" },
+  { hex: "#6600CC", name: "Electric Purple" },
 
-  // Whites, grays, blacks
+  // ── Whites / grays / blacks ───────────────────────────────────────────────
   { hex: "#FFFFFF", name: "Pure White" },
   { hex: "#F8F9FA", name: "Snow White" },
   { hex: "#ECF0F1", name: "Cloud White" },
+  { hex: "#FAF0E6", name: "Linen" },
+  { hex: "#FFF8F0", name: "Floral White" },
+  { hex: "#F5F5DC", name: "Beige White" },
   { hex: "#BDC3C7", name: "Silver" },
   { hex: "#95A5A6", name: "Cool Grey" },
   { hex: "#7F8C8D", name: "Slate Grey" },
@@ -158,15 +189,21 @@ const COLOR_PALETTE = [
   { hex: "#F5F5F5", name: "Off White" },
   { hex: "#E5E5E5", name: "Pearl" },
   { hex: "#D3D3D3", name: "Light Grey" },
+  { hex: "#808080", name: "Middle Grey" },
+  { hex: "#A8A8A8", name: "Ash Grey" },
+  { hex: "#36454F", name: "Charcoal Blue" },
 
-  // Navy / dark tones
+  // ── Navy / dark tones ─────────────────────────────────────────────────────
   { hex: "#2C3E50", name: "Midnight Navy" },
   { hex: "#1E3799", name: "Deep Navy" },
   { hex: "#0A3D62", name: "Dark Navy" },
   { hex: "#192A56", name: "Ink Blue" },
   { hex: "#353B48", name: "Gunmetal" },
+  { hex: "#003153", name: "Prussian Blue" },
+  { hex: "#002244", name: "Oxford Blue" },
+  { hex: "#1B2A4A", name: "Night Blue" },
 
-  // Warm mustard / ochre
+  // ── Mustard / ochre / yellows ─────────────────────────────────────────────
   { hex: "#F0E130", name: "Bright Yellow" },
   { hex: "#F9CA24", name: "Sunshine Yellow" },
   { hex: "#F6B93B", name: "Mango" },
@@ -175,6 +212,54 @@ const COLOR_PALETTE = [
   { hex: "#B7950B", name: "Dark Mustard" },
   { hex: "#D4AC0D", name: "Golden Yellow" },
   { hex: "#F7DC6F", name: "Pale Yellow" },
+  { hex: "#FFD700", name: "Gold" },
+  { hex: "#FFC200", name: "Saffron Yellow" },
+  { hex: "#E6AC00", name: "Honey Yellow" },
+  { hex: "#C9A000", name: "Ochre" },
+  { hex: "#FADA5E", name: "Naples Yellow" },
+
+  // ── CMYK-spectrum primaries / tertiaries ──────────────────────────────────
+  { hex: "#00FFFF", name: "Cyan" },
+  { hex: "#FF00FF", name: "Magenta" },
+  { hex: "#FFFF00", name: "Process Yellow" },
+  { hex: "#00FF7F", name: "Spring Green" },
+  { hex: "#7FFF00", name: "Chartreuse" },
+  { hex: "#FF7F00", name: "Orange" },
+  { hex: "#FF007F", name: "Rose" },
+  { hex: "#7F00FF", name: "Violet" },
+  { hex: "#007FFF", name: "Azure Blue" },
+  { hex: "#FF4500", name: "Orange Red" },
+  { hex: "#32CD32", name: "Lime Green" },
+  { hex: "#9ACD32", name: "Yellow Green Tertiary" },
+
+  // ── Jewel & ColorHunt-style palettes ─────────────────────────────────────
+  { hex: "#B5451B", name: "Burnt Sienna" },
+  { hex: "#E2703A", name: "Copper" },
+  { hex: "#EEB76B", name: "Apricot" },
+  { hex: "#F5F0BB", name: "Lemon Chiffon" },
+  { hex: "#3A6351", name: "Pine Green" },
+  { hex: "#F2D096", name: "Peach Sand" },
+  { hex: "#D4E8C2", name: "Honeydew" },
+  { hex: "#A8D8EA", name: "Baby Blue" },
+  { hex: "#AA96DA", name: "Wisteria" },
+  { hex: "#FCBAD3", name: "Carnation Pink" },
+  { hex: "#FFFFD2", name: "Butter Yellow" },
+  { hex: "#2B4865", name: "Dark Teal Blue" },
+  { hex: "#256D85", name: "Payne Grey Blue" },
+  { hex: "#8FE3CF", name: "Seafoam" },
+  { hex: "#002B5B", name: "Deep Sea Navy" },
+  { hex: "#1A4C6E", name: "Sapphire Dark" },
+  { hex: "#E0C9A6", name: "Almond" },
+  { hex: "#9B2335", name: "Wine Red" },
+  { hex: "#6D4C7D", name: "Dark Mauve" },
+  { hex: "#F38181", name: "Melon" },
+  { hex: "#FCE38A", name: "Banana" },
+  { hex: "#95E1D3", name: "Tiffany Blue" },
+  { hex: "#3D5A80", name: "Slate Ocean" },
+  { hex: "#E0FBFC", name: "Alice Blue" },
+  { hex: "#98C1D9", name: "Carolina Blue" },
+  { hex: "#EE6C4D", name: "Burnt Orange" },
+  { hex: "#293241", name: "Midnight Slate" },
 ];
 
 function getUndertoneFromHex(hex: string): "warm" | "cool" | "neutral" {
@@ -320,49 +405,83 @@ router.post("/skin/analyze", async (req, res) => {
     ? "The user is FEMALE. Provide: 3 hairstyle suggestions suited to their face shape, 3 makeup tips (foundation shade guidance, blush placement, eye makeup), 2 lipstick shade recommendations with hex colors, 2 eyebrow shaping tips for their face shape, skincare tips."
     : "Provide: 3 hairstyle suggestions suited to their face shape, skincare tips for their skin tone.";
 
-  const prompt = `You are a world-class AI color analyst, dermatologist, and personal stylist. You specialize in individualized analysis for people from ALL backgrounds worldwide — especially South Asian, Indian, Middle Eastern, African, East Asian, and global skin tones. Every person has a completely unique skin tone. Never assume a generic tone.
+  const prompt = `You are the world's most precise AI skin tone analyst, colorimetrist, and personal stylist. You have trained on millions of photos across all ethnic, regional, and heritage backgrounds — South Asian, Indian (all regions), Sri Lankan, Pakistani, Bangladeshi, Middle Eastern, African, East African, West African, East Asian, Southeast Asian, Central Asian, Latin American, Mediterranean, European, and all mixed-heritage tones.
 
-TASK: Analyze this photo with TWO passes:
-PASS 1: Detect the skin tone, undertone, and face shape from visible skin areas (face, neck, hands — NOT makeup, hair, or clothing).
-PASS 2: Verify your analysis. Double-check the skin hex, undertone, and face shape. Correct if needed.
+═══════════════════════════════════════════════════════
+CRITICAL ACCURACY PROTOCOL — READ BEFORE ANALYZING
+═══════════════════════════════════════════════════════
 
-GENDER CONTEXT: ${genderContext}
+STEP 1 — IDENTIFY BARE SKIN ZONES:
+  Look ONLY at: forehead, cheeks, jawline, neck, inner arm (if visible), back of hands
+  IGNORE: hair color, eye color, lip color, makeup, clothing, jewelry, tan lines, shadows
 
-Return a JSON object with EXACTLY this structure (no markdown, no extra text):
+STEP 2 — PIXEL-LEVEL SKIN HEX:
+  Sample 5+ different skin areas. Average the raw RGB values.
+  Adjust for photo lighting:
+    - Warm/orange lighting → shift R slightly down, B slightly up
+    - Cool/blue lighting → shift B slightly down, R slightly up
+    - Flash → ignore blown-out highlights
+  The skinHex must be the person's ACTUAL skin tone, not the photo color.
+
+STEP 3 — UNDERTONE DETERMINATION (use all 3 methods):
+  METHOD A — Vein test: Are visible veins blue/purple (cool) or green (warm)?
+  METHOD B — Skin color bias: Pink/red/blue hues = cool; Yellow/peach/golden = warm; Mix = neutral
+  METHOD C — Overall cast: Does skin look better next to silver or gold tones?
+  Majority vote across 3 methods = final undertone.
+
+STEP 4 — FACE SHAPE (measure proportions):
+  Oval: face length > width, forehead slightly wider than jaw, gentle curves
+  Round: similar width and length, round chin, full cheeks
+  Square: strong jaw = forehead width, angular
+  Heart: wide forehead, narrow pointed chin
+  Diamond: narrow forehead AND jaw, widest at cheeks
+  Oblong: face significantly longer than wide, straight sides
+
+STEP 5 — VERIFY. Re-examine your results. Confirm the hex is accurate to within ΔE < 8.
+
+═══════════════════════════════════════════════════════
+GENDER CONTEXT
+═══════════════════════════════════════════════════════
+${genderContext}
+
+═══════════════════════════════════════════════════════
+OUTPUT FORMAT — Return ONLY valid JSON, no markdown
+═══════════════════════════════════════════════════════
 {
   "skinHex": "#RRGGBB",
   "undertone": "warm" | "cool" | "neutral",
   "faceShape": "oval" | "round" | "square" | "heart" | "diamond" | "oblong",
-  "description": "2-3 sentences describing this person's unique skin tone, including region/heritage clues from the tone if visible, and what makes their complexion special",
+  "description": "3 sentences: (1) Describe the exact tone — light/medium/deep, warm/cool cast, any special qualities like golden undertone or rich melanin. (2) Mention likely heritage/region if the tone suggests it. (3) What makes this complexion unique and beautiful.",
   "styleRecommendations": {
     "hairstyles": [
-      { "title": "Style name", "description": "Why this suits their face shape and features", "category": "hairstyle" }
+      { "title": "Specific hairstyle name", "description": "Precise reason why this cut/style flatters THIS face shape and enhances their features", "category": "hairstyle" }
     ],
     "beardStyles": [
-      { "title": "Style name", "description": "Why this works for their face shape", "category": "beard" }
+      { "title": "Specific beard style name", "description": "Exactly how this style suits their face shape — e.g. 'adds jaw definition to balance the wider cheekbones'", "category": "beard" }
     ],
     "makeupTips": [
-      { "title": "Tip title", "description": "Specific advice for their skin tone/undertone", "category": "makeup" }
+      { "title": "Specific technique or product type", "description": "Step-by-step or shade-specific advice calibrated to their detected undertone and depth", "category": "makeup" }
     ],
     "lipstickShades": [
-      { "title": "Shade name", "description": "Why this shade flatters their skin tone", "category": "lipstick" }
+      { "title": "Shade name + finish", "description": "Why this exact shade complements their skin tone — name the pigment family (e.g. berry, nude-brown, coral)", "category": "lipstick" }
     ],
     "eyebrowTips": [
-      { "title": "Tip title", "description": "Eyebrow shaping advice for their face shape", "category": "eyebrow" }
+      { "title": "Technique name", "description": "Shape/arch advice specific to their face shape — e.g. 'soft arch peaks at two-thirds for heart face'", "category": "eyebrow" }
     ],
     "skincareTips": [
-      { "title": "Tip title", "description": "Skincare routine advice for this skin tone and type", "category": "skincare" }
+      { "title": "Product/routine step", "description": "Targeted advice: ingredients to seek (e.g. niacinamide for uneven tone), concerns common to this skin depth, daily SPF importance", "category": "skincare" }
     ]
   }
 }
 
-RULES:
-- skinHex must be the actual detected skin tone — be precise, not generic
-- For beardStyles: only include if user is male, otherwise return empty array []
-- For makeupTips, lipstickShades, eyebrowTips: only include if user is female, otherwise return empty array []
-- hairstyles and skincareTips apply to ALL genders
-- All descriptions must be specific to THIS person's detected features — not generic advice
-- Return ONLY valid JSON`;
+ABSOLUTE RULES:
+1. skinHex MUST be the actual detected average skin color — never guess or use a stereotype hex
+2. Never return generic advice — every item must be specific to what you see in THIS photo
+3. beardStyles: return [] for female, 3 items for male
+4. makeupTips + lipstickShades + eyebrowTips: return [] for male, 2-3 items each for female
+5. hairstyles: always 3 items
+6. skincareTips: always 3 items
+7. Return ONLY the JSON object — no text before or after`;
 
   try {
     const response = await openai.chat.completions.create({
