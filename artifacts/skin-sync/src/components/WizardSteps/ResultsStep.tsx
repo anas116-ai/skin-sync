@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { ImageSegmenter, FilesetResolver } from "@mediapipe/tasks-vision";
+import type { ImageSegmenterResult } from "@mediapipe/tasks-vision";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
@@ -76,28 +78,89 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
+ * BFS flood-fill background mask seeded from all border pixels.
+ *
+ * Grows outward from the image edges into every neighbouring pixel that is
+ * "similar enough" (Euclidean RGB distance ≤ tolerance) to its parent.
+ * Because the person stands in the centre of the frame, the flood fill
+ * stops naturally at the silhouette edge — even if the shirt and the wall
+ * behind happen to be the same grey, the wall is connected to the corners
+ * while the shirt is not.
+ *
+ * Returns a Uint8Array (1 = background, 0 = person/foreground).
+ */
+function buildBgMask(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  tolerance = 42
+): Uint8Array {
+  const total = width * height;
+  const mask    = new Uint8Array(total); // 0 foreground, 1 background
+  const visited = new Uint8Array(total);
+
+  const r = (i: number) => data[i * 4];
+  const g = (i: number) => data[i * 4 + 1];
+  const b = (i: number) => data[i * 4 + 2];
+  const tolSq = tolerance * tolerance;
+
+  // BFS with a pre-allocated typed-array queue for speed
+  const queue = new Int32Array(total);
+  let head = 0, tail = 0;
+
+  const push = (idx: number) => {
+    if (visited[idx]) return;
+    visited[idx] = 1;
+    mask[idx]    = 1;
+    queue[tail++] = idx;
+  };
+
+  // Seed every pixel on the 4 outer borders
+  for (let px = 0; px < width;  px++) push(px);                       // top row
+  for (let px = 0; px < width;  px++) push((height - 1) * width + px); // bottom row
+  for (let py = 1; py < height - 1; py++) push(py * width);           // left col
+  for (let py = 1; py < height - 1; py++) push(py * width + width - 1); // right col
+
+  while (head < tail) {
+    const idx = queue[head++];
+    const pr = r(idx), pg = g(idx), pb = b(idx);
+    const x = idx % width, y = (idx / width) | 0;
+
+    const ns = [
+      y > 0          ? idx - width : -1,
+      y < height - 1 ? idx + width : -1,
+      x > 0          ? idx - 1     : -1,
+      x < width - 1  ? idx + 1     : -1,
+    ];
+
+    for (const n of ns) {
+      if (n < 0 || visited[n]) continue;
+      const dr = r(n) - pr, dg = g(n) - pg, db = b(n) - pb;
+      if (dr * dr + dg * dg + db * db <= tolSq) push(n);
+    }
+  }
+
+  return mask;
+}
+
+/**
  * Smart clothing-only colour try-on.
  *
- * Two independent gates must BOTH pass for a pixel to be recoloured:
+ * Pixel is recoloured only when it passes ALL THREE gates:
  *
- * 1. SATURATION GATE — only neutral/grey pixels qualify (sat < 0.20).
- *    Skin, hair, and vivid backgrounds are protected regardless of position.
+ * GATE 1 — FLOOD-FILL BACKGROUND MASK
+ *   Built by tracing outward from every border pixel.  Background walls,
+ *   sky, buildings — even if grey — are marked and skipped.  The person
+ *   silhouette blocks the flood fill naturally.
  *
- * 2. SPATIAL BODY MASK — an elliptical "shirt zone" centred in the lower
- *    half of the frame.  Every pixel outside it (edges, top background,
- *    bottom background) gets weight 0 and is never touched.
+ * GATE 2 — SATURATION CHECK
+ *   Only near-neutral pixels (HSL sat < 0.22) are candidates.  Skin, hair,
+ *   green plants, and any vivid background area are protected.
  *
- *    Horizontal: steep cosine³ bell peaked at the horizontal centre.
- *                Falls to ~0 at ±35 % from centre → background at the
- *                sides of the frame is completely protected.
- *    Vertical  : zero for top 30 % (face / head / sky above),
- *                linear ramp 30–43 % (neck / collar transition),
- *                full weight 43–88 % (shirt body),
- *                linear fade 88–100 % (bottom of frame).
- *
- * Final blend = spatialWeight × (1 − sat/0.20).
- * This keeps edges, background walls, face, and hair fully untouched
- * while the grey shirt turns cleanly into the selected colour.
+ * GATE 3 — SPATIAL SHIRT ZONE (soft elliptical mask)
+ *   • Vertical: skips the top 32 % (face / head / sky above person).
+ *   • Horizontal: cosine⁴ bell centred on frame — drops to ≈ 0 beyond
+ *     ±36 % from centre so side backgrounds are blocked.
  */
 function applySmartColour(
   ctx: CanvasRenderingContext2D,
@@ -110,47 +173,48 @@ function applySmartColour(
   const imageData = ctx.getImageData(0, 0, width, height);
   const data = imageData.data;
 
+  // Gate 1: flood-fill background mask
+  const bgMask = buildBgMask(data, width, height, 42);
+
   const [tr, tg, tb] = hexToRgb(targetHex);
-  const [th, ts] = rgbToHsl(tr, tg, tb);
+  const [th, ts]     = rgbToHsl(tr, tg, tb);
 
   for (let py = 0; py < height; py++) {
-    // ── Vertical weight (face zone excluded) ───────────────────────────
+    // Gate 3a — vertical zone (exclude face/head)
     const ny = py / height;
     let vWeight: number;
-    if      (ny < 0.30) vWeight = 0;                          // face/head/sky — untouched
-    else if (ny < 0.43) vWeight = (ny - 0.30) / 0.13;        // neck/shoulder ramp-in
-    else if (ny <= 0.88) vWeight = 1.0;                       // full shirt zone
-    else                 vWeight = Math.max(0, (1.0 - ny) / 0.12); // fade at very bottom
-
-    if (vWeight === 0) continue; // skip whole row
+    if      (ny < 0.32)  continue;
+    else if (ny < 0.46)  vWeight = (ny - 0.32) / 0.14;
+    else if (ny <= 0.88) vWeight = 1.0;
+    else                 vWeight = Math.max(0, (1.0 - ny) / 0.12);
+    if (vWeight < 0.02) continue;
 
     for (let px = 0; px < width; px++) {
-      // ── Horizontal weight (edges excluded) ─────────────────────────
-      const nx = px / width;
-      const hDist = Math.abs(nx - 0.5) * 2; // 0 = centre, 1 = edge
-      if (hDist >= 1) continue;
-      // cosine³ bell: very steep — drops to <5 % at |nx-0.5| > 0.38
-      const hWeight = Math.pow(Math.cos((hDist * Math.PI) / 2), 3);
+      const idx = py * width + px;
 
+      // Gate 1 — skip confirmed background pixels
+      if (bgMask[idx]) continue;
+
+      // Gate 3b — horizontal bell (centre-only)
+      const hDist = Math.abs(px / width - 0.5) * 2;
+      if (hDist >= 0.95) continue;
+      const hWeight = Math.pow(Math.cos((hDist * Math.PI) / 2), 4);
       const spatialWeight = hWeight * vWeight;
       if (spatialWeight < 0.04) continue;
 
-      // ── Saturation gate ────────────────────────────────────────────
-      const i = (py * width + px) * 4;
+      // Gate 2 — saturation check
+      const i = idx * 4;
       const r = data[i], g = data[i + 1], b = data[i + 2];
       const [, pixSat, pixLit] = rgbToHsl(r, g, b);
+      if (pixSat >= 0.22) continue;
 
-      // Only affect near-neutral pixels (sat < 0.20)
-      if (pixSat >= 0.20) continue;
-
-      // More neutral → stronger recolour
-      const satBlend = 1.0 - pixSat / 0.20;
+      const satBlend   = 1.0 - pixSat / 0.22;
       const totalBlend = spatialWeight * satBlend;
       if (totalBlend < 0.02) continue;
 
-      // Apply hue + saturation of target colour, keep original lightness
+      // Recolour: keep lightness, apply target hue + saturation
       const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.3);
-      const newSat = Math.min(1, ts * litFactor);
+      const newSat    = Math.min(1, ts * litFactor);
       const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
 
       data[i]     = Math.round(r + (nr - r) * totalBlend);
@@ -162,50 +226,186 @@ function applySmartColour(
   ctx.putImageData(imageData, 0, 0);
 }
 
-// ── Try-on canvas component ───────────────────────────────────────────────────
-function TryOnCanvas({ photoBase64, selectedColor }: { photoBase64: string; selectedColor: ColorRecommendation | null }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imgRef = useRef<HTMLImageElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
+// ── MediaPipe segmenter singleton ─────────────────────────────────────────────
+// Loaded once, reused for every try-on in the session.
+// Class indices for selfie_multiclass_256x256:
+//   0 background | 1 hair | 2 body-skin | 3 face-skin | 4 clothes | 5 others
+let _segmenterPromise: Promise<ImageSegmenter> | null = null;
+function getSegmenter(): Promise<ImageSegmenter> {
+  if (!_segmenterPromise) {
+    _segmenterPromise = (async () => {
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+      );
+      return ImageSegmenter.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+          delegate: "GPU",
+        },
+        runningMode: "IMAGE",
+        outputCategoryMask: false,
+        outputConfidenceMasks: true,
+      });
+    })().catch((err) => {
+      // Reset so a retry is possible next time
+      _segmenterPromise = null;
+      throw err;
+    });
+  }
+  return _segmenterPromise;
+}
 
-  // Load the image once
+/**
+ * Colour-recolour using the AI clothes-confidence mask.
+ * Each pixel's blend = clothesConf (0-1 from the model).
+ * Keeps the original lightness; applies target hue + saturation.
+ */
+function applySegmentedColour(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetHex: string,
+  width: number,
+  height: number,
+  clothesMask: Float32Array,
+  maskWidth: number,
+  maskHeight: number
+) {
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [th, ts] = rgbToHsl(tr, tg, tb);
+
+  const scaleX = maskWidth  / width;
+  const scaleY = maskHeight / height;
+
+  for (let py = 0; py < height; py++) {
+    const my = Math.min(maskHeight - 1, Math.round(py * scaleY));
+    for (let px = 0; px < width; px++) {
+      const mx = Math.min(maskWidth  - 1, Math.round(px * scaleX));
+      const conf = clothesMask[my * maskWidth + mx];
+      if (conf < 0.25) continue;                     // not clothing — skip
+
+      const i = (py * width + px) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const [, , pixLit] = rgbToHsl(r, g, b);
+
+      const litFactor = Math.max(0, 1 - Math.abs(pixLit - 0.5) * 1.3);
+      const newSat    = Math.min(1, ts * litFactor);
+      const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
+
+      const blend = Math.min(1, conf * 1.2);         // slight boost for crisp edges
+      data[i]     = Math.round(r + (nr - r) * blend);
+      data[i + 1] = Math.round(g + (ng - g) * blend);
+      data[i + 2] = Math.round(b + (nb - b) * blend);
+    }
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ── Try-on canvas component ───────────────────────────────────────────────────
+type SegMask = { data: Float32Array; w: number; h: number };
+
+function TryOnCanvas({ photoBase64, selectedColor }: { photoBase64: string; selectedColor: ColorRecommendation | null }) {
+  const canvasRef  = useRef<HTMLCanvasElement>(null);
+  const imgRef     = useRef<HTMLImageElement | null>(null);
+  const maskRef    = useRef<SegMask | null>(null);
+
+  const [imgLoaded,  setImgLoaded]  = useState(false);
+  const [segLoading, setSegLoading] = useState(false);
+  const [segReady,   setSegReady]   = useState(false);   // AI mask ready
+  const [segFailed,  setSegFailed]  = useState(false);   // fell back to heuristic
+
+  // ── Load image + run AI segmentation ─────────────────────────────────────
   useEffect(() => {
+    maskRef.current = null;
+    setImgLoaded(false);
+    setSegReady(false);
+    setSegFailed(false);
+    setSegLoading(false);
+
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       imgRef.current = img;
-      setLoaded(true);
+      setImgLoaded(true);
+      setSegLoading(true);
+
+      try {
+        const segmenter = await getSegmenter();
+        // `segment` is synchronous once the model is loaded
+        const result: ImageSegmenterResult = segmenter.segment(img);
+
+        // Channel 4 = clothes
+        const clothesChan = result.confidenceMasks?.[4];
+        if (clothesChan) {
+          const rawData = clothesChan.getAsFloat32Array();
+          maskRef.current = {
+            data: rawData.slice(), // copy before .close()
+            w: clothesChan.width,
+            h: clothesChan.height,
+          };
+        }
+        result.close();
+        setSegReady(true);
+      } catch {
+        setSegFailed(true);
+        setSegReady(true);  // trigger re-render with heuristic fallback
+      } finally {
+        setSegLoading(false);
+      }
+    };
+    img.onerror = () => {
+      setSegFailed(true);
+      setSegReady(true);
     };
     img.src = `data:image/jpeg;base64,${photoBase64}`;
   }, [photoBase64]);
 
-  // Render whenever image loads or selected colour changes
+  // ── Render photo / apply colour ────────────────────────────────────────────
   useEffect(() => {
     const canvas = canvasRef.current;
-    const img = imgRef.current;
-    if (!canvas || !img || !loaded) return;
+    const img    = imgRef.current;
+    if (!canvas || !img || !imgLoaded) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const W = canvas.width;
-    const H = canvas.height;
+    const W = canvas.width, H = canvas.height;
 
     if (!selectedColor) {
-      // Just draw the plain photo
       ctx.drawImage(img, 0, 0, W, H);
+      return;
+    }
+
+    const mask = maskRef.current;
+    if (mask && !segFailed) {
+      applySegmentedColour(ctx, img, selectedColor.hex, W, H, mask.data, mask.w, mask.h);
     } else {
+      // Heuristic fallback (no AI mask available yet or failed)
       applySmartColour(ctx, img, selectedColor.hex, W, H);
     }
-  }, [loaded, selectedColor]);
+  }, [imgLoaded, selectedColor, segReady, segFailed]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      width={400}
-      height={533}
-      className="w-full h-full object-cover"
-      style={{ display: "block" }}
-    />
+    <div className="relative w-full h-full">
+      <canvas
+        ref={canvasRef}
+        width={400}
+        height={533}
+        className="w-full h-full object-cover"
+        style={{ display: "block" }}
+      />
+      {segLoading && (
+        <div className="absolute inset-0 flex items-end justify-center pb-3 pointer-events-none">
+          <span className="text-xs bg-black/50 text-white px-2 py-1 rounded-full">
+            Detecting clothing…
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
