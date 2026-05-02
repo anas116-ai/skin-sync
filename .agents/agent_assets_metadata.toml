@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "GJAg95UW1WUWOPpfHcLYS"
+uri = "file://artifacts/skin-sync/public/hero-bg.png"
+type = "image"
+title = "Skin beauty warm lighting"
