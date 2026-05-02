@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Download, Save, RefreshCw, ShoppingBag, Scissors, Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Download, Save, RefreshCw, ShoppingBag, Scissors,
+  Sparkles, Heart, Leaf, ExternalLink, ChevronDown, ChevronUp
+} from "lucide-react";
 import type { SkinAnalysisResult, ColorRecommendation, StyleRecommendation } from "@workspace/api-client-react";
 import { useCreateSkinSession } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
@@ -17,15 +20,165 @@ interface ResultsStepProps {
 }
 
 const FACE_SHAPE_ICONS: Record<string, string> = {
-  oval: "⬭",
-  round: "○",
-  square: "□",
-  heart: "♡",
-  diamond: "◇",
-  oblong: "▭",
+  oval: "⬭", round: "○", square: "□", heart: "♡", diamond: "◇", oblong: "▭",
 };
 
-function ShoppingLinks({ color, gender }: { color: ColorRecommendation; gender: string }) {
+// ── Canvas-based smart colour try-on ─────────────────────────────────────────
+// Converts an sRGB channel (0-255) to linear light
+function toLinear(c: number): number {
+  const s = c / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+// rgb → HSL  (all 0-1)
+function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rl = r / 255, gl = g / 255, bl = b / 255;
+  const max = Math.max(rl, gl, bl), min = Math.min(rl, gl, bl);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === rl) h = (gl - bl) / d + (gl < bl ? 6 : 0);
+  else if (max === gl) h = (bl - rl) / d + 2;
+  else h = (rl - gl) / d + 4;
+  return [h / 6, s, l];
+}
+
+// hue helper
+function hue2rgb(p: number, q: number, t: number) {
+  if (t < 0) t += 1;
+  if (t > 1) t -= 1;
+  if (t < 1 / 6) return p + (q - p) * 6 * t;
+  if (t < 1 / 2) return q;
+  if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+  return p;
+}
+
+// HSL → rgb (0-255)
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [
+    Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+    Math.round(hue2rgb(p, q, h) * 255),
+    Math.round(hue2rgb(p, q, h - 1 / 3) * 255),
+  ];
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const c = hex.replace("#", "");
+  return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+}
+
+/**
+ * Smart colour try-on using HSL colour-mode blending.
+ *
+ * Strategy:
+ *  - Pixels with LOW saturation (neutrals / greys / whites / near-blacks)
+ *    → fully recoloured with the target hue/sat, keeping original lightness
+ *  - Pixels with MEDIUM-LOW saturation (slightly coloured areas)
+ *    → partially blended
+ *  - Pixels with HIGH saturation (skin, hair, strong background colours)
+ *    → left almost untouched
+ *
+ * This means a grey shirt turns perfectly into navy/red/green while the
+ * face, hair, and colourful backgrounds stay natural.
+ */
+function applySmartColour(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetHex: string,
+  width: number,
+  height: number
+) {
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [th, ts] = rgbToHsl(tr, tg, tb);
+
+  for (let i = 0; i < data.length; i += 4) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const [, pixSat, pixLit] = rgbToHsl(r, g, b);
+
+    // Saturation threshold: below 0.22 = almost grey → fully recolour
+    // Between 0.22–0.45 → partial blend, fading out
+    // Above 0.45 → skip (skin, hair, vivid backgrounds)
+    if (pixSat > 0.45) continue;
+
+    const blend = pixSat < 0.22 ? 1.0 : 1.0 - (pixSat - 0.22) / 0.23;
+
+    // Target saturation scaled by the pixel's original lightness:
+    // very dark pixels (near-black) and very light pixels (near-white)
+    // get less saturation boost so black stays black-ish, white stays light.
+    const litFactor = 1 - Math.abs(pixLit - 0.5) * 1.2;
+    const newSat = Math.max(0, Math.min(1, ts * Math.max(0, litFactor)));
+
+    const [nr, ng, nb] = hslToRgb(th, newSat, pixLit);
+
+    data[i]     = Math.round(r + (nr - r) * blend);
+    data[i + 1] = Math.round(g + (ng - g) * blend);
+    data[i + 2] = Math.round(b + (nb - b) * blend);
+  }
+
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ── Try-on canvas component ───────────────────────────────────────────────────
+function TryOnCanvas({ photoBase64, selectedColor }: { photoBase64: string; selectedColor: ColorRecommendation | null }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load the image once
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => {
+      imgRef.current = img;
+      setLoaded(true);
+    };
+    img.src = `data:image/jpeg;base64,${photoBase64}`;
+  }, [photoBase64]);
+
+  // Render whenever image loads or selected colour changes
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const img = imgRef.current;
+    if (!canvas || !img || !loaded) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    if (!selectedColor) {
+      // Just draw the plain photo
+      ctx.drawImage(img, 0, 0, W, H);
+    } else {
+      applySmartColour(ctx, img, selectedColor.hex, W, H);
+    }
+  }, [loaded, selectedColor]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={400}
+      height={533}
+      className="w-full h-full object-cover"
+      style={{ display: "block" }}
+    />
+  );
+}
+
+// ── Shopping links ────────────────────────────────────────────────────────────
+function ShoppingLinks({ color }: { color: ColorRecommendation }) {
   const [open, setOpen] = useState(false);
 
   const platformColors: Record<string, string> = {
@@ -70,6 +223,7 @@ function ShoppingLinks({ color, gender }: { color: ColorRecommendation; gender: 
   );
 }
 
+// ── Style card ────────────────────────────────────────────────────────────────
 function StyleCard({ rec, icon }: { rec: StyleRecommendation; icon: React.ReactNode }) {
   return (
     <div className="flex gap-3 p-4 rounded-xl bg-muted/40 border border-border/50">
@@ -84,31 +238,21 @@ function StyleCard({ rec, icon }: { rec: StyleRecommendation; icon: React.ReactN
   );
 }
 
-function StyleSection({
-  title,
-  icon,
-  items,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  items: StyleRecommendation[];
-}) {
+function StyleSection({ title, icon, items }: { title: string; icon: React.ReactNode; items: StyleRecommendation[] }) {
   if (!items || items.length === 0) return null;
   return (
     <div>
       <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3 flex items-center gap-2">
-        {icon}
-        {title}
+        {icon}{title}
       </h4>
       <div className="space-y-2">
-        {items.map((rec, i) => (
-          <StyleCard key={i} rec={rec} icon={icon} />
-        ))}
+        {items.map((rec, i) => <StyleCard key={i} rec={rec} icon={icon} />)}
       </div>
     </div>
   );
 }
 
+// ── Main component ────────────────────────────────────────────────────────────
 export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsStepProps) {
   const { t, language } = useLanguage();
   const { toast } = useToast();
@@ -142,80 +286,49 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
 <head>
   <title>Skin Sync Report</title>
   <style>
-    body { font-family: Georgia, serif; max-width: 860px; margin: 0 auto; padding: 48px 32px; color: #2d1e14; background: #fdf8f3; }
-    h1 { font-size: 2.4rem; margin-bottom: 4px; } h2 { font-size: 1.4rem; margin-top: 36px; border-bottom: 1px solid #e4d5c3; padding-bottom: 8px; }
-    .swatch { width: 80px; height: 80px; border-radius: 50%; display: inline-block; border: 2px solid rgba(0,0,0,.08); }
-    .tone-row { display: flex; align-items: center; gap: 20px; margin: 16px 0; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-top: 16px; }
-    .card { border: 1px solid #e4d5c3; border-radius: 10px; overflow: hidden; background: white; }
-    .card-swatch { height: 80px; width: 100%; }
-    .card-body { padding: 12px; font-size: 13px; }
-    .card-body strong { display: block; margin-bottom: 4px; }
-    .score-bar { height: 4px; border-radius: 2px; margin: 6px 0; }
-    .style-item { background: #fff8f3; border: 1px solid #e4d5c3; border-radius: 8px; padding: 12px 14px; margin: 8px 0; }
-    .style-item strong { display: block; margin-bottom: 4px; }
-    .shop-links { margin-top: 8px; font-size: 11px; }
-    .shop-links a { display: inline-block; margin-right: 8px; color: #a05c3b; }
-    .tag { display: inline-block; background: #f0e8de; padding: 2px 10px; border-radius: 20px; font-size: 12px; margin-right: 6px; }
+    body{font-family:Georgia,serif;max-width:860px;margin:0 auto;padding:48px 32px;color:#2d1e14;background:#fdf8f3}
+    h1{font-size:2.4rem;margin-bottom:4px}h2{font-size:1.4rem;margin-top:36px;border-bottom:1px solid #e4d5c3;padding-bottom:8px}
+    .swatch{width:80px;height:80px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.08)}
+    .tone-row{display:flex;align-items:center;gap:20px;margin:16px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-top:16px}
+    .card{border:1px solid #e4d5c3;border-radius:10px;overflow:hidden;background:white}
+    .card-swatch{height:80px;width:100%}.card-body{padding:12px;font-size:13px}
+    .score-bar{height:4px;border-radius:2px;margin:6px 0}
+    .style-item{background:#fff8f3;border:1px solid #e4d5c3;border-radius:8px;padding:12px 14px;margin:8px 0}
+    .tag{display:inline-block;background:#f0e8de;padding:2px 10px;border-radius:20px;font-size:12px;margin-right:6px}
   </style>
 </head>
 <body>
   <h1>Skin Sync Report</h1>
-  <p style="color:#888; font-size:13px">Generated by Skin Sync AI</p>
-
+  <p style="color:#888;font-size:13px">Generated by Skin Sync AI</p>
   <h2>Your Skin Profile</h2>
   <div class="tone-row">
     <div class="swatch" style="background:${result.skinTone.hex}"></div>
     <div>
       <strong style="font-size:1.3rem">${result.skinTone.name}</strong>
-      <div style="margin-top:6px">
-        <span class="tag">${result.undertone} undertone</span>
-        <span class="tag">${result.faceShape} face</span>
-      </div>
-      <p style="font-size:13px; margin-top:8px; color:#555">${result.description}</p>
+      <div style="margin-top:6px"><span class="tag">${result.undertone} undertone</span><span class="tag">${result.faceShape} face</span></div>
+      <p style="font-size:13px;margin-top:8px;color:#555">${result.description}</p>
     </div>
   </div>
-
   <h2>Colors to Embrace</h2>
-  <div class="grid">
-    ${result.bestColors.map(c => `
-    <div class="card">
-      <div class="card-swatch" style="background:${c.hex}"></div>
-      <div class="card-body">
-        <strong>${c.name}</strong>
-        <span style="font-size:11px; color:#888">${c.hex} &nbsp;·&nbsp; Score: ${c.score}%</span>
-        <div class="score-bar" style="background:#22c55e; width:${c.score}%"></div>
-        <p style="font-size:12px; color:#666; margin:4px 0">${c.reason}</p>
-        <div class="shop-links">Shop: ${c.shoppingLinks.map(l => `<a href="${l.url}" target="_blank">${l.platform}</a>`).join("")}</div>
-      </div>
-    </div>`).join("")}
+  <div class="grid">${result.bestColors.map(c => `
+    <div class="card"><div class="card-swatch" style="background:${c.hex}"></div>
+    <div class="card-body"><strong>${c.name}</strong><span style="font-size:11px;color:#888">${c.hex} · Score:${c.score}%</span>
+    <div class="score-bar" style="background:#22c55e;width:${c.score}%"></div>
+    <p style="font-size:12px;color:#666;margin:4px 0">${c.reason}</p></div></div>`).join("")}
   </div>
-
   <h2>Colors to Avoid</h2>
-  <div class="grid">
-    ${result.avoidColors.map(c => `
-    <div class="card">
-      <div class="card-swatch" style="background:${c.hex}"></div>
-      <div class="card-body">
-        <strong>${c.name}</strong>
-        <p style="font-size:12px; color:#666; margin:4px 0">${c.reason}</p>
-      </div>
-    </div>`).join("")}
+  <div class="grid">${result.avoidColors.map(c => `
+    <div class="card"><div class="card-swatch" style="background:${c.hex}"></div>
+    <div class="card-body"><strong>${c.name}</strong><p style="font-size:12px;color:#666;margin:4px 0">${c.reason}</p></div></div>`).join("")}
   </div>
-
-  ${allStyles.length > 0 ? `
-  <h2>Style Recommendations</h2>
-  ${allStyles.map(s => `<div class="style-item"><strong>${s.title}</strong><p style="font-size:13px; color:#555; margin:0">${s.description}</p></div>`).join("")}
-  ` : ""}
-</body>
-</html>`;
+  ${allStyles.length > 0 ? `<h2>Style Recommendations</h2>${allStyles.map(s => `<div class="style-item"><strong>${s.title}</strong><p style="font-size:13px;color:#555;margin:0">${s.description}</p></div>`).join("")}` : ""}
+</body></html>`;
 
     const blob = new Blob([html], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = "skin-sync-report.html";
-    a.click();
+    a.href = url; a.download = "skin-sync-report.html"; a.click();
     URL.revokeObjectURL(url);
   };
 
@@ -236,10 +349,10 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
     >
       <div className="flex flex-col lg:flex-row gap-8">
 
-        {/* Left Column: Analysis + Try-On + Actions */}
+        {/* ── Left Column ── */}
         <div className="w-full lg:w-1/3 space-y-5">
 
-          {/* Skin Tone Card */}
+          {/* Skin tone card */}
           <Card className="p-6">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-4">{t.detected_tone}</h3>
             <div className="flex items-center gap-4 mb-3">
@@ -260,43 +373,38 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
             <p className="text-sm text-muted-foreground leading-relaxed">{result.description}</p>
           </Card>
 
-          {/* Live Try-On */}
-          <Card className="overflow-hidden bg-black relative aspect-[3/4]">
-            <img
-              src={`data:image/jpeg;base64,${photoBase64}`}
-              alt="You"
-              className="w-full h-full object-cover"
-            />
-            {selectedColor && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="absolute inset-0 pointer-events-none mix-blend-multiply"
-                style={{ backgroundColor: selectedColor.hex, opacity: 0.55 }}
-              />
-            )}
-            <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
-              {selectedColor ? (
-                <>
-                  <p className="text-[10px] uppercase tracking-widest mb-1 opacity-70">{t.live_try_on}</p>
-                  <p className="text-base font-serif">{selectedColor.name}</p>
-                  <p className="text-[10px] font-mono opacity-60">{selectedColor.hex}</p>
-                </>
-              ) : (
-                <p className="text-xs italic opacity-70">{t.try_on_desc}</p>
-              )}
+          {/* Smart Try-On Canvas */}
+          <Card className="overflow-hidden bg-black relative">
+            <div className="aspect-[3/4] relative">
+              <TryOnCanvas photoBase64={photoBase64} selectedColor={selectedColor} />
+
+              {/* Overlay label */}
+              <div className="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white pointer-events-none">
+                {selectedColor ? (
+                  <>
+                    <p className="text-[10px] uppercase tracking-widest mb-1 opacity-70">{t.live_try_on}</p>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded-full border border-white/40" style={{ backgroundColor: selectedColor.hex }} />
+                      <p className="text-base font-serif">{selectedColor.name}</p>
+                    </div>
+                    <p className="text-[10px] font-mono opacity-60">{selectedColor.hex}</p>
+                  </>
+                ) : (
+                  <p className="text-xs italic opacity-70">{t.try_on_desc}</p>
+                )}
+              </div>
             </div>
           </Card>
 
-          {/* Action Buttons */}
+          {/* Action buttons */}
           <div className="flex flex-col gap-2">
             <Button className="w-full" size="lg" onClick={handleSave} disabled={createSession.isPending}>
-              {createSession.isPending ? <RefreshCw className="mr-2 animate-spin" size={16} /> : <Save className="mr-2" size={16} />}
-              {createSession.isPending ? t.saving : t.save_session}
+              {createSession.isPending
+                ? <><RefreshCw className="mr-2 animate-spin" size={16} />{t.saving}</>
+                : <><Save className="mr-2" size={16} />{t.save_session}</>}
             </Button>
             <Button variant="outline" className="w-full" size="lg" onClick={handleDownload}>
-              <Download className="mr-2" size={16} />
-              {t.download_report}
+              <Download className="mr-2" size={16} />{t.download_report}
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground" onClick={onReset}>
               Start Over
@@ -304,14 +412,13 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
           </div>
         </div>
 
-        {/* Right Column: Colors + Style Recommendations */}
+        {/* ── Right Column ── */}
         <div className="w-full lg:w-2/3 space-y-10">
 
           {/* Best Colors */}
           <div>
             <h3 className="text-2xl font-serif mb-5 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-              {t.best_colors}
+              <span className="w-2 h-2 rounded-full bg-green-500" />{t.best_colors}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
               {result.bestColors.map((color, i) => (
@@ -320,14 +427,22 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.06 }}
-                  onClick={() => setSelectedColor(color)}
+                  onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
                   className={`group cursor-pointer rounded-xl overflow-hidden border transition-all hover:-translate-y-1 hover:shadow-lg ${
                     selectedColor?.hex === color.hex
-                      ? "ring-2 ring-primary border-primary"
+                      ? "ring-2 ring-primary border-primary shadow-md"
                       : "border-border/50"
                   }`}
                 >
-                  <div className="h-20 w-full" style={{ backgroundColor: color.hex }} />
+                  <div className="h-20 w-full relative" style={{ backgroundColor: color.hex }}>
+                    {selectedColor?.hex === color.hex && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                        <div className="w-6 h-6 rounded-full bg-white/90 flex items-center justify-center">
+                          <span className="text-[10px] font-bold text-primary">✓</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <div className="p-3 bg-card">
                     <p className="font-medium text-sm leading-tight">{color.name}</p>
                     <p className="text-[10px] text-muted-foreground font-mono mb-2">{color.hex}</p>
@@ -335,9 +450,7 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
                       <div className="h-full bg-green-500 rounded-full" style={{ width: `${color.score}%` }} />
                     </div>
                     <p className="text-[10px] text-muted-foreground leading-tight mb-1">{color.reason}</p>
-                    {color.shoppingLinks?.length > 0 && (
-                      <ShoppingLinks color={color} gender={gender} />
-                    )}
+                    {color.shoppingLinks?.length > 0 && <ShoppingLinks color={color} />}
                   </div>
                 </motion.div>
               ))}
@@ -347,8 +460,7 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
           {/* Avoid Colors */}
           <div>
             <h3 className="text-2xl font-serif mb-5 flex items-center gap-2 text-muted-foreground">
-              <span className="w-2 h-2 rounded-full bg-destructive/60" />
-              {t.avoid_colors}
+              <span className="w-2 h-2 rounded-full bg-destructive/60" />{t.avoid_colors}
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {result.avoidColors.map((color, i) => (
@@ -357,7 +469,7 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: (result.bestColors.length + i) * 0.06 }}
-                  onClick={() => setSelectedColor(color)}
+                  onClick={() => setSelectedColor(color.hex === selectedColor?.hex ? null : color)}
                   className={`cursor-pointer rounded-xl overflow-hidden border transition-all hover:shadow-md opacity-75 hover:opacity-100 ${
                     selectedColor?.hex === color.hex
                       ? "ring-2 ring-destructive/50 border-destructive/50"
@@ -376,66 +488,17 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
 
           {/* Style Recommendations */}
           {hasStyles && (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
               <h3 className="text-2xl font-serif mb-6 flex items-center gap-2">
-                <Sparkles size={20} className="text-primary" />
-                Style Recommendations
+                <Sparkles size={20} className="text-primary" />Style Recommendations
               </h3>
-
               <div className="space-y-6">
-                {/* Hairstyles */}
-                <StyleSection
-                  title="Hairstyles for Your Face Shape"
-                  icon={<Scissors size={14} />}
-                  items={styles.hairstyles ?? []}
-                />
-
-                {/* Beard Styles — male only */}
-                {gender === "male" && (
-                  <StyleSection
-                    title="Beard Styles"
-                    icon={<span className="text-xs">✦</span>}
-                    items={styles.beardStyles ?? []}
-                  />
-                )}
-
-                {/* Makeup Tips — female only */}
-                {gender === "female" && (
-                  <StyleSection
-                    title="Makeup Tips"
-                    icon={<Sparkles size={14} />}
-                    items={styles.makeupTips ?? []}
-                  />
-                )}
-
-                {/* Lipstick Shades — female only */}
-                {gender === "female" && (
-                  <StyleSection
-                    title="Lipstick Shades"
-                    icon={<Heart size={14} />}
-                    items={styles.lipstickShades ?? []}
-                  />
-                )}
-
-                {/* Eyebrow Tips — female only */}
-                {gender === "female" && (
-                  <StyleSection
-                    title="Eyebrow Shaping"
-                    icon={<span className="text-xs">⌒</span>}
-                    items={styles.eyebrowTips ?? []}
-                  />
-                )}
-
-                {/* Skincare — everyone */}
-                <StyleSection
-                  title="Skincare for Your Tone"
-                  icon={<Leaf size={14} />}
-                  items={styles.skincareTips ?? []}
-                />
+                <StyleSection title="Hairstyles for Your Face Shape" icon={<Scissors size={14} />} items={styles.hairstyles ?? []} />
+                {gender === "male" && <StyleSection title="Beard Styles" icon={<span className="text-xs">✦</span>} items={styles.beardStyles ?? []} />}
+                {gender === "female" && <StyleSection title="Makeup Tips" icon={<Sparkles size={14} />} items={styles.makeupTips ?? []} />}
+                {gender === "female" && <StyleSection title="Lipstick Shades" icon={<Heart size={14} />} items={styles.lipstickShades ?? []} />}
+                {gender === "female" && <StyleSection title="Eyebrow Shaping" icon={<span className="text-xs">⌒</span>} items={styles.eyebrowTips ?? []} />}
+                <StyleSection title="Skincare for Your Tone" icon={<Leaf size={14} />} items={styles.skincareTips ?? []} />
               </div>
             </motion.div>
           )}
