@@ -532,6 +532,172 @@ const BEARD_COLORS: { hex: string; name: string }[] = [
   { hex: "#F0F0F0", name: "White Silver" },
 ];
 
+// ── Lip colour try-on ─────────────────────────────────────────────────────────
+function applyLipColour(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetHex: string,
+  width: number,
+  height: number,
+  faceSkinMask: Float32Array,
+  maskWidth: number,
+  maskHeight: number,
+  intensity = 0.88
+) {
+  ctx.drawImage(img, 0, 0, width, height);
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const data = imageData.data;
+  const [tr, tg, tb] = hexToRgb(targetHex);
+  const [th, ts, tl] = rgbToHsl(tr, tg, tb);
+  for (let py = 0; py < height; py++) {
+    const ny = py / height;
+    // Lip zone: 62%–83% of face height
+    if (ny < 0.61 || ny > 0.83) continue;
+    // Bell-curve weight centred at 72%
+    const vDist = Math.abs(ny - 0.72) / 0.075;
+    const vWeight = Math.exp(-vDist * vDist * 0.8);
+    if (vWeight < 0.05) continue;
+    const v = py / (height - 1);
+    for (let px = 0; px < width; px++) {
+      const nx = px / width;
+      // Lips span ~36% of width centred
+      const hDist = Math.abs(nx - 0.5) / 0.18;
+      if (hDist > 1.0) continue;
+      const hWeight = Math.pow(Math.max(0, 1 - hDist * hDist), 1.5);
+      if (hWeight < 0.05) continue;
+      const u = px / (width - 1);
+      const conf = sampleMaskBilinear(faceSkinMask, maskWidth, maskHeight, u, v);
+      if (conf < 0.22) continue;
+      const feathered = smoothstep(0.22, 0.50, conf);
+      const blend = feathered * vWeight * hWeight * intensity;
+      if (blend < 0.03) continue;
+      const i = (py * width + px) * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const [, , pixLit] = rgbToHsl(r, g, b);
+      // Vivid lip colour: 45% original lightness + 55% target
+      const blendedLit = pixLit * 0.45 + tl * 0.55;
+      const newSat = Math.min(1, ts * 1.05);
+      const [nr, ng, nb] = hslToRgb(th, newSat, blendedLit);
+      data[i]     = Math.round(r + (nr - r) * blend);
+      data[i + 1] = Math.round(g + (ng - g) * blend);
+      data[i + 2] = Math.round(b + (nb - b) * blend);
+    }
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ── Lip colour palette ────────────────────────────────────────────────────────
+const LIP_COLORS: { hex: string; name: string }[] = [
+  // Nudes
+  { hex: "#EFC4B0", name: "Bare Nude" },
+  { hex: "#E8A882", name: "Warm Nude" },
+  { hex: "#D4956A", name: "Medium Nude" },
+  { hex: "#C07850", name: "Deep Nude" },
+  { hex: "#B87060", name: "Mocha Nude" },
+  { hex: "#9B7060", name: "Taupe Nude" },
+  // Pinks
+  { hex: "#FFAEC9", name: "Baby Pink" },
+  { hex: "#E8799A", name: "Blush Pink" },
+  { hex: "#D6527A", name: "Rose Pink" },
+  { hex: "#C93B6B", name: "Hot Pink" },
+  { hex: "#D4485A", name: "Watermelon" },
+  { hex: "#C06080", name: "Dusty Rose Lip" },
+  // Reds
+  { hex: "#C8001A", name: "Classic Red" },
+  { hex: "#AA0010", name: "Deep Red" },
+  { hex: "#CC2200", name: "Tomato Red" },
+  { hex: "#B03040", name: "Berry Red" },
+  { hex: "#D43858", name: "Rose Red" },
+  // Berries & plums
+  { hex: "#882250", name: "Deep Berry" },
+  { hex: "#6A1840", name: "Dark Plum" },
+  { hex: "#9A2850", name: "Cherry" },
+  { hex: "#7A3058", name: "Mauve Berry" },
+  // Corals & oranges
+  { hex: "#E86050", name: "Coral" },
+  { hex: "#D05038", name: "Burnt Coral" },
+  { hex: "#C85A38", name: "Terracotta Lip" },
+  // Browns
+  { hex: "#8B4A38", name: "Dark Chocolate" },
+  { hex: "#9A5A42", name: "Cinnamon" },
+  { hex: "#B06848", name: "Cognac" },
+  // Fashion
+  { hex: "#E84A80", name: "Fuchsia" },
+  { hex: "#C800A0", name: "Magenta" },
+  { hex: "#A0005A", name: "Dark Magenta" },
+];
+
+// ── Seasonal colour analysis ──────────────────────────────────────────────────
+function getColorSeason(undertone: string, hex: string): {
+  season: "Spring" | "Summer" | "Autumn" | "Winter";
+  subSeason: string;
+  badge: string;
+  keyColors: string[];
+  description: string;
+} {
+  const [r, g, b] = hexToRgb(hex);
+  const lum = 0.2126 * (r / 255) + 0.7152 * (g / 255) + 0.0722 * (b / 255);
+  const [, sat] = rgbToHsl(r, g, b);
+  const isLight = lum > 0.42;
+  const isDeep  = lum < 0.22;
+  const isBright = sat > 0.38;
+
+  if (undertone === "warm") {
+    if (isLight) {
+      const sub = isBright ? "Bright Spring" : "Light Spring";
+      return {
+        season: "Spring", subSeason: sub, badge: "🌸",
+        keyColors: ["#FF7F5E", "#FFAD93", "#FFD700", "#7DBE66", "#4DC8CC", "#FC6C85"],
+        description: `Your ${sub} season radiates warmth and freshness — bright corals, warm peaches, golden yellows, and clear aquas light up your natural glow.`,
+      };
+    } else {
+      const sub = isDeep ? "Deep Autumn" : "True Autumn";
+      return {
+        season: "Autumn", subSeason: sub, badge: "🍂",
+        keyColors: ["#CF6432", "#808000", "#B87333", "#8B2252", "#FFBF00", "#8A9A5B"],
+        description: `Your ${sub} season celebrates rich warmth — rust, bronze, olive, amber, copper, and warm burgundy bring out your deep, golden-toned complexion.`,
+      };
+    }
+  } else if (undertone === "cool") {
+    if (isLight) {
+      const sub = sat < 0.20 ? "Soft Summer" : "True Summer";
+      return {
+        season: "Summer", subSeason: sub, badge: "☁️",
+        keyColors: ["#E8A0A0", "#B39DB5", "#B0C4DE", "#7FC7B8", "#D08098", "#8898C0"],
+        description: `Your ${sub} season is softly cool and elegant — dusty roses, powder blues, soft lavenders, and muted teals harmonise with your cool, delicate complexion.`,
+      };
+    } else {
+      const sub = isBright ? "Bright Winter" : isDeep ? "Deep Winter" : "True Winter";
+      return {
+        season: "Winter", subSeason: sub, badge: "❄️",
+        keyColors: ["#D40000", "#0050B0", "#009050", "#580068", "#FF0068", "#CC0090"],
+        description: `Your ${sub} season commands bold contrast — true reds, cobalt blues, deep emeralds, royal purples, and vivid fuchsias amplify your striking cool beauty.`,
+      };
+    }
+  } else {
+    if (isLight && isBright) return {
+      season: "Spring", subSeason: "True Spring", badge: "🌸",
+      keyColors: ["#FF7F5E", "#FFAD93", "#7DBE66", "#4DC8CC", "#FC6C85", "#FFD700"],
+      description: "Your True Spring season brings warm clarity — bright corals, clear aquas, and golden yellows all shine on you.",
+    };
+    if (isLight) return {
+      season: "Summer", subSeason: "Soft Summer", badge: "☁️",
+      keyColors: ["#C9A0A0", "#B39DB5", "#7898A0", "#87A98A", "#A88090", "#9FA8DA"],
+      description: "Your Soft Summer season is muted and graceful — dusty roses, soft teals, and sage greens complement your balanced complexion.",
+    };
+    if (isBright) return {
+      season: "Winter", subSeason: "True Winter", badge: "❄️",
+      keyColors: ["#D40000", "#0050B0", "#009050", "#580068", "#000000", "#FFFFFF"],
+      description: "Your True Winter season is bold and high-contrast — pure whites, vivid reds, and cobalt blues work powerfully on your striking complexion.",
+    };
+    return {
+      season: "Autumn", subSeason: "Soft Autumn", badge: "🍂",
+      keyColors: ["#CF6432", "#9B89A6", "#87A98A", "#B8A89A", "#C8A96E", "#8A9A5B"],
+      description: "Your Soft Autumn season blends warmth and earthiness — muted rusts, warm taupes, dusty sages, and gentle golds create your natural harmony.",
+    };
+  }
+}
+
 // ── Pants colour coordination ─────────────────────────────────────────────────
 function computePantsColors(
   shirtHex: string,
@@ -580,7 +746,7 @@ function computePantsColors(
 // ── Unified try-on section (clothing + hair + beard) ─────────────────────────
 type SegMask = { data: Float32Array; w: number; h: number };
 type AllMasks = { clothes: SegMask | null; hair: SegMask | null; faceSkin: SegMask | null };
-type TryOnMode = "clothing" | "hair" | "beard";
+type TryOnMode = "clothing" | "hair" | "beard" | "lip";
 
 const CANVAS_W = 400;
 const CANVAS_H = 533;
@@ -607,6 +773,7 @@ function TryOnSection({
   const [mode,       setMode]       = useState<TryOnMode>("clothing");
   const [hairColor,  setHairColor]  = useState<{ hex: string; name: string } | null>(null);
   const [beardColor, setBeardColor] = useState<{ hex: string; name: string } | null>(null);
+  const [lipColor,   setLipColor]   = useState<{ hex: string; name: string } | null>(null);
 
   // ── Load image + run segmentation ONCE, extract all 3 masks ───────────────
   useEffect(() => {
@@ -647,7 +814,11 @@ function TryOnSection({
   }, [imgLoaded]);
 
   // ── Draw try-on — reacts to mode, colors, segmentation ───────────────────
-  const activeColor = mode === "clothing" ? selectedColor : mode === "hair" ? hairColor : beardColor;
+  const activeColor =
+    mode === "clothing" ? selectedColor :
+    mode === "hair"     ? hairColor     :
+    mode === "beard"    ? beardColor    :
+                          lipColor;
 
   useEffect(() => {
     const canvas = tintedCanvasRef.current, img = imgRef.current;
@@ -661,11 +832,22 @@ function TryOnSection({
       ctx.fillStyle = "rgba(255,255,255,0.82)";
       ctx.font = "bold 16px sans-serif";
       ctx.textAlign = "center";
-      const hint = mode === "clothing" ? "Select a clothing color" : mode === "hair" ? "Pick a hair colour" : "Pick a beard colour";
-      ctx.fillText(hint, CANVAS_W / 2, CANVAS_H / 2 - 8);
+      const hints: Record<TryOnMode, string> = {
+        clothing: "Select a clothing color",
+        hair: "Pick a hair colour",
+        beard: "Pick a beard colour",
+        lip: "Pick a lip colour",
+      };
+      const subs: Record<TryOnMode, string> = {
+        clothing: "from Best Colors below",
+        hair: "from the palette below",
+        beard: "from the palette below",
+        lip: "from the palette below",
+      };
+      ctx.fillText(hints[mode], CANVAS_W / 2, CANVAS_H / 2 - 8);
       ctx.font = "13px sans-serif";
       ctx.fillStyle = "rgba(255,255,255,0.5)";
-      ctx.fillText(mode === "clothing" ? "from Best Colors below" : "from the palette below", CANVAS_W / 2, CANVAS_H / 2 + 16);
+      ctx.fillText(subs[mode], CANVAS_W / 2, CANVAS_H / 2 + 16);
       return;
     }
 
@@ -677,11 +859,16 @@ function TryOnSection({
     } else if (mode === "hair") {
       const m = masks.hair;
       if (m && segReady && !segFailed) applyHairColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
-      else { ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H); }
-    } else {
+      else ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+    } else if (mode === "beard") {
       const m = masks.faceSkin;
       if (m && segReady && !segFailed) applyBeardColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
-      else { ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H); }
+      else ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
+    } else {
+      // lip
+      const m = masks.faceSkin;
+      if (m && segReady && !segFailed) applyLipColour(ctx, img, activeColor.hex, CANVAS_W, CANVAS_H, m.data, m.w, m.h, intensity / 100);
+      else ctx.drawImage(img, 0, 0, CANVAS_W, CANVAS_H);
     }
   }, [imgLoaded, activeColor, mode, segReady, segFailed, intensity]);
 
@@ -698,7 +885,7 @@ function TryOnSection({
     <div className="space-y-4">
       {/* ── Mode tabs ── */}
       <div className="flex items-center gap-2 flex-wrap">
-        {(["clothing", "hair", ...(gender === "male" ? ["beard"] : [])] as TryOnMode[]).map((m) => (
+        {(["clothing", "hair", "lip", ...(gender === "male" ? ["beard"] : [])] as TryOnMode[]).map((m) => (
           <button
             key={m}
             onClick={() => setMode(m)}
@@ -711,7 +898,8 @@ function TryOnSection({
             {m === "clothing" && <Shirt size={12} />}
             {m === "hair" && <Scissors size={12} />}
             {m === "beard" && <span className="text-[11px]">✦</span>}
-            {m === "clothing" ? "Clothing" : m === "hair" ? "Hair Color" : "Beard Color"}
+            {m === "lip" && <span className="text-[11px]">💋</span>}
+            {m === "clothing" ? "Clothing" : m === "hair" ? "Hair Color" : m === "beard" ? "Beard Color" : "Lip Color"}
           </button>
         ))}
         {segLoading && (
@@ -789,6 +977,32 @@ function TryOnSection({
             <p className="text-xs text-muted-foreground">
               <span className="font-semibold">{beardColor.name}</span>
               <span className="font-mono text-[10px] ml-1.5 opacity-60">{beardColor.hex}</span>
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* ── Lip colour palette ── */}
+      {mode === "lip" && (
+        <div className="space-y-2">
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Lip Colours — works for everyone</p>
+          <div className="flex flex-wrap gap-2">
+            {LIP_COLORS.map((c) => (
+              <button
+                key={c.hex}
+                onClick={() => setLipColor(lipColor?.hex === c.hex ? null : c)}
+                title={c.name}
+                style={{ backgroundColor: c.hex, boxShadow: lipColor?.hex === c.hex ? `0 0 0 3px white, 0 0 0 5px ${c.hex}` : undefined }}
+                className={`w-8 h-8 rounded-full border border-white/50 transition-all hover:scale-110 shadow-sm ${
+                  lipColor?.hex === c.hex ? "scale-110" : ""
+                }`}
+              />
+            ))}
+          </div>
+          {lipColor && (
+            <p className="text-xs text-muted-foreground">
+              <span className="font-semibold">{lipColor.name}</span>
+              <span className="font-mono text-[10px] ml-1.5 opacity-60">{lipColor.hex}</span>
             </p>
           )}
         </div>
@@ -1058,6 +1272,7 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
   const styles = result.styleRecommendations;
   const faceShape = result.faceShape ?? "oval";
   const hairImages = HAIRSTYLE_IMAGES[faceShape]?.[gender as "male" | "female"] ?? HAIRSTYLE_IMAGES.oval.male;
+  const colorSeason = getColorSeason(result.undertone, result.skinTone.hex);
 
   const hasStyles =
     (styles.hairstyles?.length ?? 0) > 0 ||
@@ -1109,12 +1324,57 @@ export function ResultsStep({ result, photoBase64, gender, onReset }: ResultsSte
         </div>
       </Card>
 
-      {/* ── Unified try-on (clothing + hair + beard) ── */}
+      {/* ── Seasonal colour analysis card ── */}
+      <Card className="overflow-hidden">
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background:
+              colorSeason.season === "Spring"
+                ? "linear-gradient(90deg,#FF7F5E,#FFAD93,#7DBE66,#4DC8CC)"
+                : colorSeason.season === "Summer"
+                ? "linear-gradient(90deg,#E8A0A0,#B39DB5,#B0C4DE,#7FC7B8)"
+                : colorSeason.season === "Autumn"
+                ? "linear-gradient(90deg,#CF6432,#B87333,#808000,#8A9A5B)"
+                : "linear-gradient(90deg,#D40000,#0050B0,#009050,#580068)",
+          }}
+        />
+        <div className="p-5">
+          <div className="flex items-start gap-4 flex-wrap sm:flex-nowrap">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-xl">{colorSeason.badge}</span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Your Color Season</p>
+                  <h3 className="text-lg font-serif leading-tight">{colorSeason.subSeason}</h3>
+                </div>
+                <Badge className="ml-auto text-[10px] capitalize">{colorSeason.season}</Badge>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">{colorSeason.description}</p>
+            </div>
+            <div className="flex-shrink-0">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Palette</p>
+              <div className="flex gap-1.5 flex-wrap max-w-[160px]">
+                {colorSeason.keyColors.map((hex) => (
+                  <div
+                    key={hex}
+                    title={hex}
+                    className="w-7 h-7 rounded-full border-2 border-white shadow-sm"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* ── Unified try-on (clothing + hair + beard + lip) ── */}
       <div>
         <h3 className="text-xl font-serif mb-4 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary" />
           Live Try-On Studio
-          <span className="text-sm font-normal text-muted-foreground ml-1">— clothing · hair color · beard color</span>
+          <span className="text-sm font-normal text-muted-foreground ml-1">— clothing · hair · lip · beard</span>
         </h3>
         <TryOnSection photoBase64={photoBase64} selectedColor={selectedColor} gender={gender} />
       </div>

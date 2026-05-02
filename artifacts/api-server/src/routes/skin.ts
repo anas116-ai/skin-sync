@@ -278,6 +278,149 @@ const COLOR_PALETTE = [
   { hex: "#3D7EAA", name: "Neelam Blue" },
   { hex: "#B05C3E", name: "Copper Bronze" },
 
+  // ── SEASONAL COLOR ANALYSIS SYSTEM ──────────────────────────────────────────
+
+  // TRUE SPRING — warm, bright, clear ───────────────────────────────────────
+  { hex: "#FF7F5E", name: "True Coral" },
+  { hex: "#FA8072", name: "Warm Salmon" },
+  { hex: "#FFAD93", name: "Warm Peach Glow" },
+  { hex: "#FC6C85", name: "Watermelon Pink" },
+  { hex: "#7DBE66", name: "Grass Green" },
+  { hex: "#4DC8CC", name: "Clear Aqua" },
+  { hex: "#3D6B9A", name: "Spring Navy" },
+  { hex: "#79CDCD", name: "Warm Turquoise" },
+  { hex: "#FFF8E7", name: "Warm White" },
+  { hex: "#FF9966", name: "Peachy Orange" },
+  { hex: "#CCFF33", name: "Spring Lime" },
+  { hex: "#FFB347", name: "Apricot Warm" },
+  { hex: "#F08080", name: "Light Coral" },
+
+  // LIGHT SPRING — warm, very light, delicate ────────────────────────────────
+  { hex: "#FBB9A0", name: "Delicate Peach" },
+  { hex: "#FFDAB9", name: "Peach Blush" },
+  { hex: "#F7E7CE", name: "Champagne" },
+  { hex: "#FFAEC9", name: "Sweet Baby Pink" },
+  { hex: "#F0D9A0", name: "Pale Gold" },
+  { hex: "#B5EAD7", name: "Soft Mint Cream" },
+  { hex: "#E8CBE0", name: "Pale Rose Lilac" },
+  { hex: "#F9E4B7", name: "Vanilla Cream" },
+  { hex: "#FDDEB4", name: "Buttercream" },
+  { hex: "#C8F0D8", name: "Pale Jade" },
+  { hex: "#FFE4E1", name: "Misty Rose" },
+  { hex: "#FFF0C8", name: "Honeydew Cream" },
+
+  // BRIGHT SPRING — warm, vivid, saturated ──────────────────────────────────
+  { hex: "#FF6B57", name: "Bright Coral" },
+  { hex: "#00CC66", name: "Bright Jade" },
+  { hex: "#00CFCF", name: "Bright Aqua" },
+  { hex: "#FF69B4", name: "Bright Hot Pink" },
+  { hex: "#FFC800", name: "Vivid Gold" },
+  { hex: "#58C8E0", name: "Clear Sky Blue" },
+  { hex: "#A0E040", name: "Electric Lime" },
+
+  // TRUE SUMMER — cool, soft, muted ──────────────────────────────────────────
+  { hex: "#E8A0A0", name: "Soft Rose Summer" },
+  { hex: "#B0C4DE", name: "Powder Steel Blue" },
+  { hex: "#7FC7B8", name: "Soft Teal Summer" },
+  { hex: "#A0B0B8", name: "Cool Blue Grey" },
+  { hex: "#D08098", name: "Cool Rose" },
+  { hex: "#8898C0", name: "Blue Periwinkle" },
+  { hex: "#B0A8C0", name: "Muted Lavender" },
+  { hex: "#98B8C0", name: "Soft Teal Blue" },
+  { hex: "#C8A0B0", name: "Muted Rose" },
+  { hex: "#7898A8", name: "Dusty Blue Summer" },
+
+  // LIGHT SUMMER — cool, very light ─────────────────────────────────────────
+  { hex: "#F5D0D0", name: "Pale Rose Light" },
+  { hex: "#FFCCD2", name: "Powder Blush" },
+  { hex: "#D8ECF8", name: "Pale Ice Blue" },
+  { hex: "#C8E8E0", name: "Pale Seafoam" },
+  { hex: "#E8D8F8", name: "Pale Lilac" },
+  { hex: "#C8D8C8", name: "Pale Sage Summer" },
+  { hex: "#F0E8F0", name: "Whisper Lavender" },
+  { hex: "#D8E8F8", name: "Pale Baby Blue" },
+  { hex: "#F0DCE8", name: "Faint Blush" },
+
+  // SOFT SUMMER — cool, deeper muted ────────────────────────────────────────
+  { hex: "#A88090", name: "Soft Mauve Summer" },
+  { hex: "#7898A0", name: "Dusty Blue Steel" },
+  { hex: "#805878", name: "Soft Aubergine" },
+  { hex: "#607080", name: "Blue Stone" },
+  { hex: "#9A7878", name: "Rose Taupe" },
+  { hex: "#788898", name: "Slate Blue Cool" },
+  { hex: "#8890A0", name: "Cool Slate" },
+  { hex: "#A898A0", name: "Smoky Rose" },
+
+  // TRUE AUTUMN — warm, muted, earthy ───────────────────────────────────────
+  { hex: "#CC5500", name: "True Burnt Orange" },
+  { hex: "#808000", name: "True Olive" },
+  { hex: "#CD7F32", name: "True Bronze" },
+  { hex: "#8B2252", name: "Warm Burgundy Autumn" },
+  { hex: "#B87333", name: "True Copper" },
+  { hex: "#C3B091", name: "True Khaki" },
+  { hex: "#FFBF00", name: "True Amber" },
+  { hex: "#8A9A5B", name: "Warm Moss" },
+  { hex: "#A07850", name: "Spice Brown" },
+  { hex: "#8B6040", name: "Tobacco" },
+  { hex: "#9B6030", name: "Saddle Brown" },
+  { hex: "#C68420", name: "Bronze Gold" },
+  { hex: "#5E3020", name: "Deep Rust" },
+  { hex: "#8B5A2B", name: "Raw Sienna" },
+
+  // LIGHT AUTUMN — warm, light muted ────────────────────────────────────────
+  { hex: "#FFF3D9", name: "Warm Ivory" },
+  { hex: "#D89080", name: "Light Rust" },
+  { hex: "#B8B060", name: "Light Olive" },
+  { hex: "#D8B050", name: "Light Gold" },
+  { hex: "#E8C87A", name: "Golden Beige" },
+  { hex: "#A8B890", name: "Autumn Sage" },
+  { hex: "#C8A87A", name: "Warm Caramel" },
+  { hex: "#D0A06A", name: "Honey Tan" },
+  { hex: "#E8C8A0", name: "Warm Sand" },
+  { hex: "#B8A060", name: "Antique Gold" },
+
+  // DEEP AUTUMN — warm, very deep ───────────────────────────────────────────
+  { hex: "#4A2000", name: "Deep Espresso" },
+  { hex: "#3B4A1A", name: "Dark Olive Green" },
+  { hex: "#8B2020", name: "Deep Terracotta" },
+  { hex: "#1C3A1C", name: "Dark Cypress" },
+  { hex: "#5A1A30", name: "Deep Aubergine" },
+  { hex: "#8A5800", name: "Dark Amber Gold" },
+  { hex: "#5A2A18", name: "Mahogany" },
+  { hex: "#4A3020", name: "Rich Chocolate" },
+  { hex: "#6A3010", name: "Deep Chestnut" },
+
+  // TRUE WINTER — cool, clear, vivid ────────────────────────────────────────
+  { hex: "#D40000", name: "True Red Winter" },
+  { hex: "#0A1C5C", name: "Winter Navy" },
+  { hex: "#009050", name: "True Emerald" },
+  { hex: "#580068", name: "Deep Plum" },
+  { hex: "#CC0090", name: "Bright Magenta" },
+  { hex: "#2040A0", name: "Royal Blue Winter" },
+  { hex: "#C8E0F0", name: "Ice Blue Winter" },
+  { hex: "#006080", name: "Deep Teal Winter" },
+  { hex: "#800040", name: "Wine Burgundy" },
+  { hex: "#003A60", name: "Prussian Navy" },
+
+  // BRIGHT WINTER — cool, vivid, saturated ─────────────────────────────────
+  { hex: "#FF0090", name: "True Fuchsia" },
+  { hex: "#7B00BB", name: "Royal Purple" },
+  { hex: "#0050CC", name: "Bright Cobalt" },
+  { hex: "#00B0A8", name: "Bright Teal Winter" },
+  { hex: "#CC0000", name: "Brilliant Red" },
+  { hex: "#FF4060", name: "Bright Coral Pink" },
+  { hex: "#FF0068", name: "Vivid Magenta Pink" },
+  { hex: "#00CC88", name: "Vivid Emerald" },
+
+  // DEEP WINTER — cool, very dark, dramatic ─────────────────────────────────
+  { hex: "#5A0818", name: "Deep Garnet" },
+  { hex: "#3A0050", name: "Deep Violet Black" },
+  { hex: "#102030", name: "Dark Teal Navy" },
+  { hex: "#2A0030", name: "Dark Aubergine" },
+  { hex: "#004040", name: "Deep Teal Dark" },
+  { hex: "#301030", name: "Midnight Plum" },
+  { hex: "#3A1010", name: "Deep Burgundy Dark" },
+
   // ── ColorHunt-style curated palettes ─────────────────────────────────────
   { hex: "#B5451B", name: "Burnt Sienna" },
   { hex: "#E2703A", name: "Copper Glow" },
@@ -601,8 +744,8 @@ ABSOLUTE RULES:
 
     scored.sort((a, b) => b.score - a.score);
 
-    const bestColors = scored.slice(0, 12).filter((c) => c.score >= 55);
-    const avoidColors = scored.slice(-8).filter((c) => c.score <= 45);
+    const bestColors = scored.slice(0, 18).filter((c) => c.score >= 50);
+    const avoidColors = scored.slice(-12).filter((c) => c.score <= 45);
 
     res.json({
       skinTone: { hex: skinHex, name: skinToneName, luminance },
