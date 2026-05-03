@@ -10,26 +10,30 @@ import type { AnalyzeSkinToneBodyGender, SkinAnalysisResult } from "@workspace/a
 import { useAnalyzeSkinTone } from "@workspace/api-client-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
 type Step = "welcome" | "language" | "gender" | "photo" | "processing" | "results";
 const PROGRESS_STEPS: Step[] = ["welcome", "language", "gender", "photo", "processing"];
 
-// Each step gets a completely unique background — no two are the same
+// All steps share the same deep galaxy dark background — unified visual identity
+const GALAXY_BG = "linear-gradient(135deg,#0f0720 0%,#0d1340 40%,#0a0f2e 70%,#130824 100%)";
 const STEP_BG: Record<Step, string> = {
-  // Galaxy dark — welcome has its own full-bleed bg inside the component
-  welcome:    "linear-gradient(135deg,#0f0720 0%,#0d1340 40%,#0a0f2e 70%,#130824 100%)",
-  // Cool indigo-blue — language feels calm & international
-  language:   "radial-gradient(ellipse 90% 70% at 15% 40%, rgba(99,102,241,0.09) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 85% 70%, rgba(6,182,212,0.06) 0%, transparent 60%), linear-gradient(170deg,#f0f1ff 0%,#e8ecff 50%,#f5f8ff 100%)",
-  // Warm rose-violet — gender feels personal & warm
-  gender:     "radial-gradient(ellipse 80% 60% at 80% 15%, rgba(236,72,153,0.08) 0%, transparent 55%), radial-gradient(ellipse 60% 50% at 15% 80%, rgba(124,58,237,0.07) 0%, transparent 55%), linear-gradient(150deg,#fff8fb 0%,#f9f0ff 50%,#fdf8ff 100%)",
-  // Studio dark-ish — photo feels like a professional shoot
-  photo:      "radial-gradient(ellipse 70% 60% at 50% 20%, rgba(15,7,32,0.06) 0%, transparent 65%), radial-gradient(ellipse 50% 40% at 80% 80%, rgba(6,182,212,0.05) 0%, transparent 55%), linear-gradient(160deg,#f5f6fc 0%,#eceeff 100%)",
-  // Scanning/electric — processing feels futuristic
-  processing: "radial-gradient(ellipse 100% 80% at 50% 50%, rgba(124,58,237,0.08) 0%, transparent 65%), radial-gradient(ellipse 60% 40% at 10% 80%, rgba(6,182,212,0.06) 0%, transparent 55%), linear-gradient(135deg,#faf5ff 0%,#eff0ff 50%,#f0fbff 100%)",
-  // Clean warm finish — results is easy to read
-  results:    "linear-gradient(180deg,#fdf8f3 0%,#fafafa 60%,#f5f5f5 100%)",
+  welcome:    GALAXY_BG,
+  language:   GALAXY_BG,
+  gender:     GALAXY_BG,
+  photo:      GALAXY_BG,
+  processing: GALAXY_BG,
+  results:    GALAXY_BG,
 };
+
+// Shared floating orbs for all steps
+const SHARED_ORBS = [
+  { hex: "#7C3AED", size: 500, x: 5,  y: 5,  dur: 14 },
+  { hex: "#4F46E5", size: 380, x: 65, y: 10, dur: 11 },
+  { hex: "#9333EA", size: 300, x: 82, y: 65, dur: 13 },
+  { hex: "#06B6D4", size: 250, x: 15, y: 75, dur: 10 },
+  { hex: "#EC4899", size: 200, x: 48, y: 42, dur: 15 },
+];
 
 // Dot labels for progress bar
 const STEP_LABELS: Record<Step, string> = {
@@ -75,11 +79,38 @@ export default function Analyze() {
 
   return (
     <Shell>
-      {/* Per-step unique background */}
+      {/* Unified galaxy background */}
       <div
-        className="absolute inset-0 -z-10 pointer-events-none transition-all duration-700"
+        className="absolute inset-0 -z-10 pointer-events-none"
         style={{ background: STEP_BG[currentStep] }}
       />
+      {/* Shared floating orbs — consistent across all steps */}
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
+        {SHARED_ORBS.map((o, i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full"
+            style={{
+              width: o.size, height: o.size,
+              left: `${o.x}%`, top: `${o.y}%`,
+              background: `radial-gradient(circle, ${o.hex}45 0%, transparent 70%)`,
+              filter: "blur(80px)",
+            }}
+            animate={{ x: [0, 30, -15, 0], y: [0, -22, 14, 0] }}
+            transition={{ duration: o.dur, repeat: Infinity, ease: "easeInOut", delay: i * 0.9 }}
+          />
+        ))}
+        {/* Star field */}
+        {Array.from({ length: 40 }).map((_, i) => (
+          <motion.div
+            key={`st${i}`}
+            className="absolute rounded-full bg-white"
+            style={{ width: 1, height: 1, left: `${(i * 23 + 5) % 100}%`, top: `${(i * 17 + 3) % 100}%` }}
+            animate={{ opacity: [0.04, 0.5, 0.04] }}
+            transition={{ duration: 2.5 + (i % 3), repeat: Infinity, delay: i * 0.11 }}
+          />
+        ))}
+      </div>
 
       <div className="flex-1 w-full container mx-auto px-4 flex flex-col min-h-[calc(100vh-4rem)]"
         style={{ paddingTop: isWelcome ? "1rem" : "2rem", paddingBottom: "2rem" }}>

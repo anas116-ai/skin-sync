@@ -100,14 +100,30 @@ export default function Home() {
           AI · 12-Season Color Science · 500+ Palettes
         </motion.div>
 
+        {/* Precision sub-headline */}
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          className="text-xl sm:text-2xl font-semibold tracking-wide mb-3"
+          style={{
+            background: "linear-gradient(90deg,#c4b5fd,#a5b4fc,#f9a8d4)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            backgroundClip: "text",
+          }}
+        >
+          Precision Colour Intelligence
+        </motion.h2>
+
         {/* Main headline */}
         <motion.h1
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ delay: 0.35, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="text-5xl sm:text-7xl md:text-8xl font-serif text-white leading-[0.95] mb-6 max-w-5xl"
         >
-          Discover the Colors
+          Wear Colors That
           <br />
           <span
             className="inline-block"
@@ -118,7 +134,7 @@ export default function Home() {
               backgroundClip: "text",
             }}
           >
-            Made for You.
+            Light You Up.
           </span>
         </motion.h1>
 
@@ -126,11 +142,10 @@ export default function Home() {
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.55 }}
+          transition={{ delay: 0.52 }}
           className="text-white/55 text-lg md:text-xl max-w-xl mx-auto leading-relaxed mb-4"
         >
-          Your skin tone holds a secret palette. One photo — AI decodes your season,
-          best colors &amp; how to dress to look unforgettable.
+          Discover the colors that elevate your natural presence — powered by precision skin analysis.
         </motion.p>
 
         {/* Season chips */}
