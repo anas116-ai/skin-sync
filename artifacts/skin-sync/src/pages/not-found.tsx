@@ -8,7 +8,6 @@ export default function NotFound() {
       className="min-h-screen w-full flex items-center justify-center relative overflow-hidden"
       style={{ background: "linear-gradient(135deg,#0f0720 0%,#0d1340 40%,#0a0f2e 70%,#130824 100%)" }}
     >
-      {/* Galaxy orbs */}
       {[
         { hex: "#7C3AED", size: 400, x: 5,  y: 5  },
         { hex: "#4F46E5", size: 300, x: 70, y: 60 },

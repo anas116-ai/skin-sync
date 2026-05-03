@@ -110,7 +110,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             transition={{ delay: 0.15, type: "spring", stiffness: 200 }}
             className="flex items-center gap-3 mb-7"
           >
-            {/* Animated logo mark */}
             <motion.div
               animate={{ rotate: [0, 5, -5, 0], scale: [1, 1.06, 0.97, 1] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
@@ -121,7 +120,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
               }}
             >
               <Sparkles size={20} className="text-white" />
-              {/* Glow pulse */}
               <motion.div
                 className="absolute inset-0 rounded-2xl"
                 style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}
@@ -141,7 +139,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             </div>
           </motion.div>
 
-          {/* Eyebrow badge */}
           <motion.div
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -151,7 +148,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             <Sparkles size={10} /> Deep AI · 12-Season Color Science
           </motion.div>
 
-          {/* Precision headline */}
           <motion.h2
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -167,7 +163,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             Precision Colour Intelligence
           </motion.h2>
 
-          {/* Headline */}
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -188,7 +183,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             </span>
           </motion.h1>
 
-          {/* Caption */}
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -198,7 +192,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             Discover the colors that elevate your natural presence — powered by precision skin analysis.
           </motion.p>
 
-          {/* Feature pills */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -220,7 +213,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             })}
           </motion.div>
 
-          {/* CTA */}
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -247,7 +239,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
           </motion.div>
         </div>
 
-        {/* ══ RIGHT: 3D-depth How It Works card ══ */}
         <motion.div
           initial={{ opacity: 0, x: 24, rotateY: -8 }}
           animate={{ opacity: 1, x: 0, rotateY: 0 }}
@@ -255,7 +246,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
           className="flex-1 w-full max-w-sm"
           style={{ perspective: "1000px" }}
         >
-          {/* How it works — glass card with 3D tilt */}
           <motion.div
             whileHover={{ rotateY: 3, rotateX: -2, scale: 1.01 }}
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
@@ -301,7 +291,6 @@ export function WelcomeStep({ onNext }: WelcomeStepProps) {
             </div>
           </motion.div>
 
-          {/* Stats row — 3D floating cards */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}

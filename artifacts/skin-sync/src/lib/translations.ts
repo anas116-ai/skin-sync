@@ -2,8 +2,8 @@ export const translations = {
   en: {
     app_name: "Skin Sync",
     tagline: "Your Personal Color Stylist",
-    home_headline: "Discover the colors that see you.",
-    home_description: "An intimate AI-powered experience that analyzes your skin tone to curate a wardrobe palette uniquely suited for your natural radiance.",
+    home_headline: "Discover the colors that suit you.",
+    home_description: "An intimate AI-powered experience that analyzes your skin tone to curate a wardrobe palette uniquely suited to your natural radiance.",
     get_started: "Get Started",
     nav_home: "Home",
     nav_analyze: "Analyze",
@@ -43,7 +43,7 @@ export const translations = {
   te: {
     app_name: "స్కిన్ సింక్",
     tagline: "మీ వ్యక్తిగత రంగు స్టైలిస్ట్",
-    home_headline: "మిమ్మల్ని చూసే రంగులను కనుగొనండి.",
+    home_headline: "మిమ్మల్ని సరిపోయే రంగులను కనుగొనండి.",
     home_description: "మీ సహజ కాంతికి ప్రత్యేకంగా సరిపోయే వార్డ్‌రోబ్ ప్యాలెట్‌ను నిర్వహించడానికి మీ స్కిన్ టోన్‌ను విశ్లేషించే ఏఐ-ఆధారిత అనుభవం.",
     get_started: "ప్రారంభించండి",
     nav_home: "హోమ్",
@@ -84,7 +84,7 @@ export const translations = {
   hi: {
     app_name: "स्किन सिंक",
     tagline: "आपका व्यक्तिगत रंग स्टाइलिस्ट",
-    home_headline: "उन रंगों की खोज करें जो आपको देखते हैं।",
+    home_headline: "आपके लिए उपयुक्त रंगों की खोज करें।",
     home_description: "एक व्यक्तिगत एआई-संचालित अनुभव जो आपकी त्वचा की रंगत का विश्लेषण करता है।",
     get_started: "शुरू करें",
     nav_home: "होम",
@@ -114,7 +114,7 @@ export const translations = {
     history_title: "आपके पिछले सत्र",
     view_details: "विवरण देखें",
     back_to_results: "वापस",
-    try_on_desc: "देखें कि यह रंग आपके प्राकृतिक रंग के साथ कैसे बातचीत करता है।",
+    try_on_desc: "देखें कि यह रंग आपके प्राकृतिक रंग के साथ कैसे मेल खाता है।",
     color_score: "सद्भाव स्कोर",
     continue_btn: "जारी रखें",
     back_btn: "वापस",
@@ -125,7 +125,7 @@ export const translations = {
   ur: {
     app_name: "سکن سنک",
     tagline: "آپ کا ذاتی رنگ اسٹائلسٹ",
-    home_headline: "وہ رنگ دریافت کریں جو آپ کو دیکھتے ہیں۔",
+    home_headline: "وہ رنگ دریافت کریں جو آپ کو suit کریں۔",
     home_description: "ایک ذاتی نوعیت کا AI تجربہ جو آپ کی جلد کی رنگت کا تجزیہ کرتا ہے۔",
     get_started: "شروع کریں",
     nav_home: "ہوم",
@@ -207,7 +207,7 @@ export const translations = {
   ta: {
     app_name: "ஸ்கின் சின்க்",
     tagline: "உங்கள் தனிப்பட்ட நிற ஸ்டைலிஸ்ட்",
-    home_headline: "உங்களைப் பார்க்கும் நிறங்களைக் கண்டறியவும்.",
+    home_headline: "உங்களுக்கு பொருத்தமான நிறங்களை கண்டறியவும்.",
     home_description: "உங்கள் சரும நிறத்தை பகுப்பாய்வு செய்யும் AI அடிப்படையிலான அனுபவம்.",
     get_started: "தொடங்கவும்",
     nav_home: "முகப்பு",
@@ -248,7 +248,7 @@ export const translations = {
   kn: {
     app_name: "ಸ್ಕಿನ್ ಸಿಂಕ್",
     tagline: "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಬಣ್ಣದ ಸ್ಟೈಲಿಸ್ಟ್",
-    home_headline: "ನಿಮ್ಮನ್ನು ನೋಡುವ ಬಣ್ಣಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.",
+    home_headline: "ನಿಮಗೆ ಹೊಂದುವ ಬಣ್ಣಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.",
     home_description: "ನಿಮ್ಮ ತ್ವಚೆಯ ಬಣ್ಣವನ್ನು ವಿಶ್ಲೇಷಿಸುವ AI-ಆಧಾರಿತ ಅನುಭವ.",
     get_started: "ಪ್ರಾರಂಭಿಸಿ",
     nav_home: "ಮುಖಪುಟ",
@@ -289,7 +289,7 @@ export const translations = {
   ml: {
     app_name: "സ്കിൻ സിങ്ക്",
     tagline: "നിങ്ങളുടെ വ്യക്തിഗത വർണ്ണ സ്റ്റൈലിസ്റ്റ്",
-    home_headline: "നിങ്ങളെ കാണുന്ന നിറങ്ങൾ കണ്ടെത്തുക.",
+    home_headline: "നിങ്ങൾക്ക് യോജിക്കുന്ന നിറങ്ങൾ കണ്ടെത്തുക.",
     home_description: "നിങ്ങളുടെ ചർമ്മത്തിന്റെ നിറം വിശകലനം ചെയ്യുന്ന AI അടിസ്ഥാനമാക്കിയുള്ള അനുഭവം.",
     get_started: "ആരംഭിക്കുക",
     nav_home: "ഹോം",
@@ -330,7 +330,7 @@ export const translations = {
   bn: {
     app_name: "স্কিন সিঙ্ক",
     tagline: "আপনার ব্যক্তিগত রঙের স্টাইলিস্ট",
-    home_headline: "আপনার উপযুক্ত রংগুলি আবিষ্কার করুন।",
+    home_headline: "আপনার জন্য উপযুক্ত রংগুলি আবিষ্কার করুন।",
     home_description: "একটি ব্যক্তিগতকৃত এআই-চালিত অভিজ্ঞতা যা আপনার ত্বকের রঙ বিশ্লেষণ করে।",
     get_started: "শুরু করুন",
     nav_home: "হোম",
