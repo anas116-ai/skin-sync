@@ -179,21 +179,21 @@ export default function Home() {
           className="flex flex-col items-center gap-3"
         >
           <Link href="/analyze">
-            <motion.button
-              whileHover={{ scale: 1.05, boxShadow: "0 0 40px rgba(139,92,246,0.5)" }}
-              whileTap={{ scale: 0.97 }}
-              className="px-10 py-4 rounded-full text-lg font-semibold text-white relative overflow-hidden"
-              style={{ background: "linear-gradient(135deg,#7c3aed,#4f46e5,#6366f1)" }}
-              data-testid="button-get-started"
-            >
-              <motion.span
-                className="absolute inset-0 rounded-full"
-                style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}
-                animate={{ opacity: [0, 0.6, 0] }}
-                transition={{ duration: 2.5, repeat: Infinity }}
-              />
-              <span className="relative z-10">✦ Discover My Colors — Free</span>
-            </motion.button>
+            <motion.div whileHover={{ scale: 1.05, boxShadow: "0 0 40px rgba(139,92,246,0.5)" }} whileTap={{ scale: 0.97 }}>
+              <motion.button
+                className="px-10 py-4 rounded-full text-lg font-semibold text-white relative overflow-hidden"
+                style={{ background: "linear-gradient(135deg,#7c3aed,#4f46e5,#6366f1)" }}
+                data-testid="button-get-started"
+              >
+                <motion.span
+                  className="absolute inset-0 rounded-full"
+                  style={{ background: "linear-gradient(135deg,#9333ea,#7c3aed)" }}
+                  animate={{ opacity: [0, 0.6, 0] }}
+                  transition={{ duration: 2.5, repeat: Infinity }}
+                />
+                <span className="relative z-10">✦ Discover My Colors — Free</span>
+              </motion.button>
+            </motion.div>
           </Link>
           <p className="text-white/35 text-xs">No signup required · Results in 30 seconds</p>
         </motion.div>
